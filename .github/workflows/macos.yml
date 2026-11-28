@@ -3,9 +3,8 @@ name: macOS
 on:
   push:
     branches: [main]
-  pull_request:
-  push:
     tags: ["v*"]
+  pull_request:
 
 permissions:
   contents: write
