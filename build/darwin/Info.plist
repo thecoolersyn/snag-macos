@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleExecutable</key><string>Snag</string>
+  <key>CFBundleIdentifier</key><string>gg.snag.desktop</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleName</key><string>Snag</string>
+  <key>CFBundleDisplayName</key><string>Snag</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>0.1.0</string>
+  <key>CFBundleIconFile</key><string>Snag.icns</string>
+  <key>LSMinimumSystemVersion</key><string>13.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSScreenCaptureUsageDescription</key>
+  <string>Snag needs Screen Recording to capture your display and its audio into short replay clips. Nothing is uploaded.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Snag needs the microphone only when you enable the mic track. It stays local to your clips.</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>Snag asks System Settings to open so you can grant Screen Recording permission.</string>
+</dict>
+</plist>

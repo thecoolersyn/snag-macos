@@ -1,0 +1,21 @@
+# Task spec — never publish
+PR.md
+
+# Upstream reference clone (sources are vendored in this repo)
+upstream/
+
+# Generated build output
+bin/
+frontend/dist/
+frontend/node_modules/
+installer/ui/
+installer/payload/Snag.exe
+build/.ffmpeg-cache/
+*.log
+
+# Local signing material — NEVER commit
+build/darwin/local-dev.key
+build/darwin/local-dev.crt
+build/darwin/local-dev.p12
+
+.DS_Store

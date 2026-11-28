@@ -1,0 +1,55 @@
+name: macOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Verify the Swift helper and encoder probe
+        run: |
+          swiftc -O mac/SnagCapture.swift -o /tmp/SnagCapture
+          /tmp/SnagCapture probe
+          /tmp/SnagCapture selftest > /tmp/snag-selftest.bin
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build universal Snag.app + dmg
+        env:
+          SNAG_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '0.1.0' }}
+          SNAG_REPO: ${{ github.repository }}
+        run: ./build.sh
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: snag-macos
+          path: |
+            bin/macos/*.dmg
+            bin/macos/checksums.txt
+
+      - name: Attach to GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" bin/macos/*.dmg bin/macos/checksums.txt --clobber
