@@ -25,6 +25,12 @@ jobs:
         with:
           node-version: 22
 
+      - name: Build frontend (embedded by Go)
+        run: |
+          cd frontend
+          npm ci --no-audit --no-fund
+          npm run build
+
       - name: Verify the Swift helper and encoder probe
         run: |
           swiftc -O mac/SnagCapture.swift -o /tmp/SnagCapture
