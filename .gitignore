@@ -19,3 +19,9 @@ build/darwin/local-dev.crt
 build/darwin/local-dev.p12
 
 .DS_Store
+
+# Local analysis/bug-hunt artifacts (not part of the app)
+.baseline_*
+.bugscan/
+reports.md
+frontend/.bugscan_*.txt
