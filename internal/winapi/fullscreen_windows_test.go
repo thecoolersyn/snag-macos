@@ -2,7 +2,11 @@
 
 package winapi
 
-import "testing"
+import (
+	"os"
+	"strings"
+	"testing"
+)
 
 func TestFullscreenStyle(t *testing.T) {
 	const wsCaption = 0x00C00000
@@ -24,5 +28,20 @@ func TestToastScaleUsesMonitorDPI(t *testing.T) {
 	}
 	if got := toastScale(Monitor{}); got != 1.25 {
 		t.Fatalf("toastScale with no DPI = %v, want system scale", got)
+	}
+}
+
+func TestRunAfterExitBatchPreservesQuoting(t *testing.T) {
+	path, err := writeAfterExitBat(`del "C:\Program Files\Snag\old.exe"`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.Remove(path)
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `del "C:\Program Files\Snag\old.exe"`) {
+		t.Fatalf("batch mangled the command: %q", b)
 	}
 }

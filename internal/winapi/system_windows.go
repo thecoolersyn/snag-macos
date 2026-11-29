@@ -2,6 +2,7 @@ package winapi
 
 import (
 	"errors"
+	"io"
 	"os"
 	"os/exec"
 	"strconv"
@@ -194,12 +195,29 @@ func CloseProcess(image string) {
 	}
 }
 
+// writeAfterExitBat puts the caller's command in a batch file so cmd.exe never
+// has to parse nested quoting from Go's argument escaping.
+func writeAfterExitBat(command string) (string, error) {
+	f, err := os.CreateTemp("", "snag-after-*.bat")
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	if _, err := io.WriteString(f, "@echo off\r\nping 127.0.0.1 -n 3 >nul\r\n"+command+"\r\ndel \"%~f0\"\r\n"); err != nil {
+		os.Remove(f.Name())
+		return "", err
+	}
+	return f.Name(), nil
+}
+
 // an exe can't delete itself
 func RunAfterExit(command string) error {
-	cmd := exec.Command("cmd.exe")
+	bat, err := writeAfterExitBat(command)
+	if err != nil {
+		return err
+	}
+	cmd := exec.Command("cmd.exe", "/C", bat)
 	HideConsole(cmd, false)
-	// go's arg escaping uses backslashes, cmd doesn't
-	cmd.SysProcAttr.CmdLine = `cmd.exe /C "ping 127.0.0.1 -n 3 >nul & ` + command + `"`
 	return cmd.Start()
 }
 
