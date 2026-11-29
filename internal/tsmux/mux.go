@@ -76,11 +76,13 @@ func (m *Muxer) Audio(pid int, data []byte, pts int64) []byte {
 			break
 		}
 	}
-	if m.audioN[pid]%30 == 0 {
+	// Increment on every path: returning from the header branch before the
+	// increment made every audio frame carry PAT/PMT.
+	m.audioN[pid]++
+	if (m.audioN[pid]-1)%30 == 0 {
 		// PAT/PMT at least twice a second keeps audio-only windows decodable.
 		return append(m.Header(), m.chunks(pid, m.pes(pid, byte(0xc0+idx), data, pts), false)...)
 	}
-	m.audioN[pid]++
 	return m.chunks(pid, m.pes(pid, byte(0xc0+idx), data, pts), false)
 }
 

@@ -50,7 +50,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | LIB-06 | MEDIUM | PENDING | — | Worker flags thumbnails/sprites as generated when ffmpeg exits 0 without producing a file |
 | MAC-07 | MEDIUM | PENDING | — | Mic path assumes a 48 kHz mono input; fallback feeds native-rate samples to a 48 kHz AAC encoder |
 | NET-01 | MEDIUM | PENDING | — | `newerVersion` is not semver-aware: pre-releases and build metadata compare incorrectly |
-| REC-02 | MEDIUM | PENDING | — | Audio() emits PAT/PMT on every audio frame because audioN is never incremented on the header path |
+| REC-02 | MEDIUM | FIXED | 0311408 | Increment audioN before the header branch; PSI every 30 audio frames. Test: TestAudioPSICadence. |
 | REC-04 | MEDIUM | PENDING | — | DropSilentMic never drops a mic that has never been loud |
 | REC-05 | MEDIUM | PENDING | — | macOS silence padding emits ~43 ms of audio per second and shares one activity flag between game audio and mic |
 | WIN-02 | MEDIUM | PENDING | — | Stale saved monitor index passed to ddagrab after MonitorAt() fallback |
