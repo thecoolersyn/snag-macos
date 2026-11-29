@@ -1,6 +1,7 @@
 package config
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -155,5 +156,35 @@ func TestWriteFileAtomicSyncsFileAndDir(t *testing.T) {
 	}
 	if len(calls) != 2 || calls[0] != "file" || calls[1] != "dir" {
 		t.Fatalf("sync calls = %v, want file then dir", calls)
+	}
+}
+
+func TestOpenQuarantinesCorruptSettings(t *testing.T) {
+	dir := t.TempDir()
+	bad := []byte(`{"codec":"hevc",`)
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), bad, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Get().Codec != Defaults().Codec {
+		t.Fatal("corrupt settings did not fall back to defaults")
+	}
+	matches, _ := filepath.Glob(filepath.Join(dir, "settings.json.corrupt-*"))
+	if len(matches) != 1 {
+		t.Fatalf("expected one quarantined settings file, got %q", matches)
+	}
+	got, err := os.ReadFile(matches[0])
+	if err != nil || !bytes.Equal(got, bad) {
+		t.Fatalf("quarantined copy = %q, %v; want original bytes", got, err)
+	}
+	if _, err := st.Set(st.Get()); err != nil {
+		t.Fatal(err)
+	}
+	got, err = os.ReadFile(matches[0])
+	if err != nil || !bytes.Equal(got, bad) {
+		t.Fatalf("quarantined copy was overwritten: %q, %v", got, err)
 	}
 }

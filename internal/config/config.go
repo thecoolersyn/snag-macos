@@ -3,6 +3,8 @@ package config
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"log/slog"
 	"math"
 	"os"
 	"path/filepath"
@@ -278,9 +280,10 @@ func (s Settings) BitrateKbps(w, h int) int {
 }
 
 type Store struct {
-	mu   sync.Mutex
-	path string
-	cur  Settings
+	mu      sync.Mutex
+	path    string
+	cur     Settings
+	blocked bool
 }
 
 func Open(dataDir string) (*Store, error) {
@@ -288,8 +291,17 @@ func Open(dataDir string) (*Store, error) {
 	b, err := os.ReadFile(st.path)
 	if err == nil {
 		s := Defaults()
-		if json.Unmarshal(b, &s) == nil {
+		if uerr := json.Unmarshal(b, &s); uerr == nil {
 			st.cur = s
+		} else {
+			q := fmt.Sprintf("%s.corrupt-%d", st.path, time.Now().Unix())
+			if rerr := os.Rename(st.path, q); rerr != nil {
+				// Never overwrite a file we could not parse and could not move.
+				st.blocked = true
+				slog.Error("settings: corrupt file could not be quarantined; changes will not be saved", "path", st.path, "parse_error", uerr, "rename_error", rerr)
+			} else {
+				slog.Warn("settings: quarantined corrupt file", "from", st.path, "to", q, "parse_error", uerr)
+			}
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return nil, err
@@ -308,6 +320,9 @@ func (st *Store) Set(s Settings) (Settings, error) {
 	s.Normalize()
 	st.mu.Lock()
 	defer st.mu.Unlock()
+	if st.blocked {
+		return st.cur, errors.New("settings file is corrupt and could not be quarantined")
+	}
 	b, err := json.MarshalIndent(s, "", "  ")
 	if err != nil {
 		return st.cur, err
