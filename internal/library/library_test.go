@@ -118,3 +118,26 @@ func TestOpenSkipsInvalidEntries(t *testing.T) {
 		t.Fatalf("loaded %d clips, want only the one with a valid ID: %+v", len(list), list)
 	}
 }
+
+func TestScanKeepsClipsOnUnavailableVolume(t *testing.T) {
+	dir := t.TempDir()
+	clips := filepath.Join(dir, "clips")
+	if err := os.MkdirAll(clips, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(clips, "game.mp4")
+	if err := os.WriteFile(p, []byte("video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	l := Open(dir, func() ffmpeg.Tools { return ffmpeg.Tools{} }, nil)
+	id := l.Add(NewClip{Path: p, Game: "Game"}).ID
+
+	// Simulate the volume going away.
+	if err := os.Rename(clips, clips+"-unmounted"); err != nil {
+		t.Fatal(err)
+	}
+	l.Scan(clips, filepath.Join(dir, "exports"))
+	if c, ok := l.Get(id); !ok || c.Game != "Game" {
+		t.Fatalf("clip metadata was lost while the volume was unavailable: %+v, ok=%v", c, ok)
+	}
+}

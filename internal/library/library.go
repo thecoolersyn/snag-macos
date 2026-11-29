@@ -452,11 +452,11 @@ func (l *Library) Scan(clipsDir, exportsDir string) {
 		return ext == ".mp4" || ext == ".mov" || ext == ".mkv"
 	}
 	// two levels: per-game folders, but not all of C:\ if someone picks it
-	var walk func(dir string, depth int)
-	walk = func(dir string, depth int) {
+	var walk func(dir string, depth int) bool
+	walk = func(dir string, depth int) bool {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
-			return
+			return false
 		}
 		for _, e := range entries {
 			p := filepath.Join(dir, e.Name())
@@ -471,16 +471,21 @@ func (l *Library) Scan(clipsDir, exportsDir string) {
 				fresh = append(fresh, p)
 			}
 		}
+		return true
 	}
-	walk(clipsDir, 0)
+	clipsReachable := walk(clipsDir, 0)
 	walk(exportsDir, 0)
 	l.mu.Lock()
 	removed := false
-	for id, c := range l.clips {
-		if _, err := os.Stat(c.Path); errors.Is(err, fs.ErrNotExist) {
-			delete(l.clips, id)
-			l.dropFiles(id)
-			removed = true
+	// A detached removable/network volume makes every clip on it look like
+	// ErrNotExist. Keep their metadata until the directory is readable again.
+	if clipsReachable {
+		for id, c := range l.clips {
+			if _, err := os.Stat(c.Path); errors.Is(err, fs.ErrNotExist) {
+				delete(l.clips, id)
+				l.dropFiles(id)
+				removed = true
+			}
 		}
 	}
 	var retry []string
