@@ -39,7 +39,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-FE-10 | MEDIUM | FIXED-UNVERIFIED | 18b5fb8 | Viewer mix reconciled from clip.tracks; setTrack upserts by index. Human: open a clip whose tracks arrive via a late refresh and toggle mute/volume, checking ExportOptions. |
 | B-LIB-06 | MEDIUM | FIXED | 18e00ff | Sync temp file before rename and parent dir after (Windows skips dir sync). Test: TestWriteFileAtomicSyncsFileAndDir. |
 | BUILD-03 | MEDIUM | FIXED-UNVERIFIED | 6b2f591 | Distinct checksum asset names per platform; updaters accept new + legacy names. Verified YAML/bash/tests here; human: confirm a tagged release contains both files with correct hashes. |
-| BUILD-04 | MEDIUM | PENDING | — | macOS checksums.txt stores a build-path prefix instead of the asset basename, breaking updater verification and shasum -c |
+| BUILD-04 | MEDIUM | FIXED-UNVERIFIED | f99b522 | Checksums now contain bare DMG basename. Human: run build.sh on macOS and verify 'shasum -a 256 -c checksums-macos.txt' succeeds in bin/macos. |
 | BUILD-05 | MEDIUM | PENDING | — | macOS release upload races release creation in the Windows release workflow |
 | EDGE-07 | MEDIUM | PENDING | — | Corrupted settings.json silently resets every preference and is overwritten on the next save |
 | FE-02 | MEDIUM | PENDING | — | Backend call failures are silently unhandled across clip/library/player actions |
