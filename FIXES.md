@@ -21,7 +21,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | CONC-04 | HIGH | PENDING | — | AACEncoder and Capture fields mutated from several dispatch queues without synchronization (Swift helper) |
 | WIN-01 | HIGH | FIXED-UNVERIFIED | 3629992 | Windows Save() metadata reads moved under r.mu; Windows-tagged race test compiles here. Human: run go test -race ./internal/recorder -run TestSaveMetadataNoRaceWindows on Windows and press F8 during capture startup/restart. |
 | B-MAC-02 | HIGH | FIXED | 231bbf7 | readErr path kills and reaps the helper via stopHelper. Test: TestStopHelperKillsAndReaps. |
-| EDGE-01 | HIGH | PENDING | — | macOS screenshot hotkey always fails — Windows-only grabbers in shared `screenshot()` |
+| EDGE-01 | HIGH | FIXED-UNVERIFIED | d2ca2f0 | Platform screenshot boundary; macOS uses screencapture. Human: press Cmd+F8 with Screen Recording granted and confirm a PNG in Movies/Snag/Screenshots. |
 | MAC-04 | HIGH | FIXED-UNVERIFIED | f296ac7 | Fresh-instance relaunch flag + awaited 'open -n' shared helper. Human: stage an update and click Restart to update on macOS; confirm one instance remains. |
 | B-PERF-01 | HIGH | PENDING | — | Measured live capture uses ~6-7% of a core in the tray process plus ~6.5% in the helper, vs README "Under 1% CPU" |
 | B-EDGE-02 | HIGH | FIXED-UNVERIFIED | bc7ffd1 | Permission relaunch uses fresh-instance helper and waits before quitting old instance. Human: deny Screen Recording, grant it in System Settings, click Allow Screen Recording, confirm the menu-bar icon stays. |
