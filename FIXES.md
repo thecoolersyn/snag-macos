@@ -84,8 +84,8 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FE-08 | MEDIUM | FIXED-UNVERIFIED | 0f10623 | Context-menu trash action now confirms and toasts success. Human: use Move to Trash on a clip card and confirm cancel/success/failure paths. |
 | BUILD-02 | MEDIUM | BLOCKED | 7d09a7f | See ledger: tied to BUILD-01 licensing/vendor decision. |
 | BUILD-06 | MEDIUM | FIXED-UNVERIFIED | e9281b0 | Info.plist versions stamped from SNAG_VERSION via plutil. Human: build with SNAG_VERSION=vX.Y.Z and check Info.plist and About show X.Y.Z. |
-| BUILD-07 | MEDIUM | BLOCKED | 2ef4a54 | BLOCKED: no Developer ID/notary credentials and no release approval here. Current build.sh uses --timestamp=none ad-hoc signing and no notarytool/staple. Options: (1) obtain Developer ID Application cert + Apple notary credentials, then use --timestamp in the signed branch and add notarytool submit/staple to macOS.yml (RECOMMENDED); (2) drop the 'notarization-ready' claim from build.sh and README and keep ad-hoc dev builds. Human must choose and provide credentials. |
-| BUILD-08 | MEDIUM | PENDING | — | installer/payload/Snag.exe is untracked and exists locally as a 0-byte placeholder: fresh clones cannot build the installer, direct builds can embed an empty EXE |
+| BUILD-07 | MEDIUM | BLOCKED | 9fa67b1 | See ledger: needs Developer ID/notary credentials. |
+| BUILD-08 | MEDIUM | FIXED-UNVERIFIED | c03a76d | Installer build rejects missing/tiny Snag.exe payload. Human: on Windows, run build.bat with a 0-byte placeholder and confirm it fails before embedding. |
 | BUILD-12 | MEDIUM | PENDING | — | Tag pushes publish releases with no dependency on the check workflow or an approval gate |
 | B-NET-10 | LOW | PENDING | — | Updater checksum verification and file swap use predictable temp paths with a same-user TOCTOU window |
 | BUILD-10 | LOW | PENDING | — | GitHub Actions are referenced by mutable major tags rather than pinned commit SHAs |

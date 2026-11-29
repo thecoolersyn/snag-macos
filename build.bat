@@ -74,6 +74,14 @@ echo.
 echo [5/5] Building the installer
 if exist installer\ui rmdir /S /Q installer\ui
 xcopy /E /I /Q /Y frontend\dist installer\ui >nul
+if not exist bin\Snag.exe (
+  echo ERROR: bin\Snag.exe is missing; build the app first >&2
+  exit /b 1
+)
+for %%F in (bin\Snag.exe) do if %%~zF LSS 100000 (
+  echo ERROR: bin\Snag.exe is %%F bytes; refusing to embed an empty placeholder >&2
+  exit /b 1
+)
 if not exist installer\payload mkdir installer\payload
 copy /Y bin\Snag.exe installer\payload\Snag.exe >nul
 pushd installer
