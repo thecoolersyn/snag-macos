@@ -145,6 +145,35 @@ func run(ctx context.Context, args ...string) ([]byte, error) {
 	return out, nil
 }
 
+func runInput(ctx context.Context, input []byte, args ...string) ([]byte, error) {
+	bin := Find()
+	if bin == "" {
+		return nil, errors.New("SnagCapture helper is missing from the app bundle")
+	}
+	cmd := exec.CommandContext(ctx, bin, args...)
+	cmd.Stdin = bytes.NewReader(input)
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("helper %s: %w: %s", args[0], err, stderr.String())
+	}
+	return out, nil
+}
+
+// SetSecret writes a secret to the macOS Keychain through the helper's stdin,
+// so it never appears in any process's argv.
+func SetSecret(secret string) error {
+	_, err := runInput(context.Background(), []byte(secret), "setkey")
+	return err
+}
+
+// Secret reads the stored secret back from the helper.
+func Secret() (string, error) {
+	b, err := run(context.Background(), "getkey")
+	return string(b), err
+}
+
 func Probe(ctx context.Context) (ProbeResult, error) {
 	b, err := run(ctx, "probe")
 	var p ProbeResult

@@ -30,7 +30,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-NET-08 | MEDIUM | FIXED | 33aa6cb | CheckRedirect rejects cross-origin redirects so custom auth headers cannot leak. Test: TestUploadRefusesCrossOriginRedirect. |
 | FE-01 | MEDIUM | PENDING | — | `?mock` backend bypass is compiled into production builds (no DEV gate) |
 | NET-03 | MEDIUM | FIXED | e363add | FFmpeg download fails closed on missing/invalid checksum. Test: TestDownloadRequiresChecksum (local httptest). |
-| NET-04 | MEDIUM | PENDING | — | macOS stores the AI key in Keychain via a command-line argument, exposing it in the process list |
+| NET-04 | MEDIUM | FIXED-UNVERIFIED | 8bff7f5 | AI key now sent to keychain helper on stdin, not argv. Human: save an AI key on macOS, watch ps during the write, then restart Snag and confirm the saved key still works. |
 | NET-05 | MEDIUM | PENDING | — | Imported `.sxcu` uploaders can target arbitrary hosts including loopback/link-local (SSRF surface) |
 | B-EDGE-11 | MEDIUM | PENDING | — | Clips on a detached removable/network drive are removed from the library and lose metadata |
 | B-EDGE-12 | MEDIUM | PENDING | — | macOS "move to Trash" silently permanently deletes clips when Trash is unavailable |

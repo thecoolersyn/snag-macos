@@ -194,17 +194,16 @@ func CopyFiles(paths ...string) error {
 }
 
 // Protect/Unprotect keep the same prefix scheme as DPAPI but store the secret
-// in the macOS Keychain via the `security` command-line tool.
-const keychainService = "gg.snag.desktop"
+// in the macOS Keychain via the native helper (never in a child's argv).
 
 func Protect(plain string) (string, error) {
 	if plain == "" {
 		return "", nil
 	}
-	cmd := exec.Command("security", "add-generic-password", "-U",
-		"-s", keychainService, "-a", "ai-key", "-w", plain)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return "", fmt.Errorf("keychain: %w: %s", err, strings.TrimSpace(string(out)))
+	// The secret goes to the helper on stdin: passing it as `security -w` puts
+	// the plaintext in every process list for the lifetime of that child.
+	if err := helper.SetSecret(plain); err != nil {
+		return "", fmt.Errorf("keychain: %w", err)
 	}
 	return "keychain:ai-key", nil
 }
@@ -213,13 +212,11 @@ func Unprotect(stored string) (string, error) {
 	if !strings.HasPrefix(stored, "keychain:") {
 		return stored, nil // pre-macOS settings values
 	}
-	cmd := exec.Command("security", "find-generic-password", "-s", keychainService,
-		"-a", "ai-key", "-w")
-	out, err := cmd.Output()
+	out, err := helper.Secret()
 	if err != nil {
 		return "", fmt.Errorf("keychain: %w", err)
 	}
-	return strings.TrimRight(string(out), "\r\n"), nil
+	return strings.TrimRight(out, "\r\n"), nil
 }
 
 func PlayWav(wav []byte) {

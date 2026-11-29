@@ -24,6 +24,7 @@ import AppKit
 import AudioToolbox
 import CoreAudio
 import AVFoundation
+import Security
 
 // MARK: - Output framing
 
@@ -677,6 +678,35 @@ func selfTest(writer: FrameWriter) throws {
     writer.event(["type": "done", "frames": 60, "hardware": encoder.hardware])
 }
 
+// MARK: - Keychain (secret passed on stdin, never in argv)
+
+private func keychainQuery() -> [String: Any] {
+    [kSecClass as String: kSecClassGenericPassword,
+     kSecAttrService as String: "gg.snag.desktop",
+     kSecAttrAccount as String: "ai-key"]
+}
+
+private func keychainSet(_ secret: Data) -> Bool {
+    let query = keychainQuery()
+    var status = SecItemUpdate(query as CFDictionary, [kSecValueData as String: secret] as CFDictionary)
+    if status == errSecItemNotFound {
+        var add = query
+        add[kSecValueData as String] = secret
+        status = SecItemAdd(add as CFDictionary, nil)
+    }
+    return status == errSecSuccess
+}
+
+private func keychainGet() -> String? {
+    var query = keychainQuery()
+    query[kSecReturnData as String] = true
+    query[kSecMatchLimit as String] = kSecMatchLimitOne
+    var item: CFTypeRef?
+    guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
+          let data = item as? Data else { return nil }
+    return String(data: data, encoding: .utf8)
+}
+
 // MARK: - Utility commands
 
 func permissionsJSON() -> [String: Any] {
@@ -878,6 +908,11 @@ func main() async {
         let data = try! JSONSerialization.data(withJSONObject: frontmostJSON(), options: [.sortedKeys])
         FileHandle.standardOutput.write(data)
         FileHandle.standardOutput.write(Data("\n".utf8))
+    case "setkey":
+        let secret = FileHandle.standardInput.readDataToEndOfFile()
+        if !keychainSet(secret) { fputs("keychain write failed\n", stderr); exit(4) }
+    case "getkey":
+        if let secret = keychainGet() { FileHandle.standardOutput.write(Data(secret.utf8)) }
     case "request-screen":
         CGRequestScreenCaptureAccess()
     case "request-mic":
