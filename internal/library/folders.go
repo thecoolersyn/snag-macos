@@ -115,8 +115,16 @@ func (l *Library) DeleteFolder(id string) error {
 		l.mu.Unlock()
 		return errors.New("folder not found")
 	}
-	l.folders = append(l.folders[:i], l.folders[i+1:]...)
-	err := l.saveFoldersLocked()
+	old := l.folders
+	kept := make([]Folder, 0, len(old)-1)
+	kept = append(kept, old[:i]...)
+	kept = append(kept, old[i+1:]...)
+	l.folders = kept
+	if err := l.saveFoldersLocked(); err != nil {
+		l.folders = old
+		l.mu.Unlock()
+		return err
+	}
 	for _, c := range l.clips {
 		if c.Folder == id {
 			c.Folder = ""
@@ -124,5 +132,5 @@ func (l *Library) DeleteFolder(id string) error {
 	}
 	l.mu.Unlock()
 	l.changed()
-	return err
+	return nil
 }

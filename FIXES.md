@@ -46,7 +46,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FE-03 | MEDIUM | PENDING | — | Failed GPU re-probe leaves the "Test again" button permanently stuck |
 | FFMPEG-06 | MEDIUM | PENDING | — | Replace-original moves the source to trash before copying the export; a failed move orphans the library entry |
 | LIB-04 | MEDIUM | FIXED | ed94f2c | Add Library.Close to stop timers and persist synchronously; Core.shutdown calls it. Test: TestCloseFlushesPendingDebounce. |
-| LIB-05 | MEDIUM | PENDING | — | DeleteFolder clears clip assignments even when folders.json cannot be saved |
+| LIB-05 | MEDIUM | FIXED | bc5ecd7 | DeleteFolder now saves first, then applies deletion and clears assignments. Test: TestDeleteFolderSaveFailureKeepsAssignments. |
 | LIB-06 | MEDIUM | PENDING | — | Worker flags thumbnails/sprites as generated when ffmpeg exits 0 without producing a file |
 | MAC-07 | MEDIUM | PENDING | — | Mic path assumes a 48 kHz mono input; fallback feeds native-rate samples to a 48 kHz AAC encoder |
 | NET-01 | MEDIUM | PENDING | — | `newerVersion` is not semver-aware: pre-releases and build metadata compare incorrectly |

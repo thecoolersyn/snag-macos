@@ -82,3 +82,32 @@ func TestFolders(t *testing.T) {
 		t.Fatalf("folders after delete: %+v", l.Folders())
 	}
 }
+
+func TestDeleteFolderSaveFailureKeepsAssignments(t *testing.T) {
+	dir := t.TempDir()
+	l := Open(dir, func() ffmpeg.Tools { return ffmpeg.Tools{} }, nil)
+	f, err := l.CreateFolder("keep")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(dir, "clip.mp4")
+	os.WriteFile(p, make([]byte, 1024), 0o644)
+	id := l.Add(NewClip{Path: p}).ID
+	fid := f.ID
+	l.UpdateMany([]string{id}, Patch{Folder: &fid})
+
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Chmod(dir, 0o755)
+
+	if err := l.DeleteFolder(fid); err == nil {
+		t.Fatal("DeleteFolder succeeded even though folders.json could not be saved")
+	}
+	if len(l.Folders()) != 1 || l.Folders()[0].ID != fid {
+		t.Fatalf("folder was removed in memory despite the failed save: %+v", l.Folders())
+	}
+	if c, _ := l.Get(id); c.Folder != fid {
+		t.Fatalf("clip assignment was cleared despite the failed save: %q", c.Folder)
+	}
+}
