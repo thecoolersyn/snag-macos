@@ -244,6 +244,10 @@ func Listen(ctx context.Context, o Options, onHeard func(phrase string)) error {
 	defer sp.Close()
 	chunks := make(chan []byte, 400)
 	var dropped atomic.Int64
+	// A child context makes sure the WASAPI capture thread exits on every
+	// return path, including an early resampler setup failure.
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	c, err := wasapi.Open(ctx, o.Mic, false, func(b []byte) {
 		select {
 		case chunks <- b:

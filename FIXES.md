@@ -59,7 +59,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-LIB-07 | MEDIUM | FIXED | 96f5648 | Unique CreateTemp names + package-wide write mutex + serialized Library.persist. Tests: TestWriteFileAtomicIgnoresStaleTemp, TestWriteFileAtomicConcurrent. |
 | B-LIB-09 | MEDIUM | FIXED | defecc6 | Budget pruning skips while jobs are busy via Library.SetBusy. Test: TestPruneSkippedWhileBusy. |
 | B-MAC-10 | MEDIUM | FIXED | 03e27c2 | Stop sets Idle and bumps generation so immediate Start is not swallowed. Test: TestStopAllowsImmediateStart. |
-| CONC-03 | MEDIUM | PENDING | — | Voice-trigger capture thread leaked when resampler setup fails |
+| CONC-03 | MEDIUM | FIXED-UNVERIFIED | b0c7b95 | Voice capture uses a cancelable child context so resampler failure cannot leak the WASAPI thread. Human: on Windows, force resampler failure and confirm no orphan capture thread remains. |
 | CONC-05 | MEDIUM | PENDING | — | SubmitTask spawns unbounded goroutines and drops references to still-running tasks |
 | CONC-06 | MEDIUM | PENDING | — | `applySettings` runs concurrently per save; rapid settings changes overlap restarts/probes |
 | CONC-07 | MEDIUM | PENDING | — | Windows audio pipes are closed while `Accept()` may still be blocked on stop |
