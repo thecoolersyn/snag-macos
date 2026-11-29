@@ -1,0 +1,133 @@
+# Fix ledger
+
+Progress ledger for the `reports.md` bug hunt. One finding = one commit = one push.
+
+| ID | Severity | Status | Commit | Notes |
+|---|---|---|---|---|
+| LIB-02 | CRITICAL | PENDING | — | `null` entry in library.json panics on startup |
+| B-NET-02 | HIGH | PENDING | — | Malicious `.sxcu` regex group index crashes the whole process (index out of range [-1]) |
+| B-FFMPEG-01 | HIGH | PENDING | — | Stream-copy ("Fast") trim copies from the preceding keyframe and yields the wrong duration |
+| B-FFMPEG-02 | HIGH | PENDING | — | Cuts that touch only the beginning or end of a clip are silently discarded |
+| B-MAC-01 | HIGH | PENDING | — | Async VideoToolbox encoder errors are silently discarded |
+| EDGE-03 | HIGH | PENDING | — | macOS clips are always named "Desktop" — game name poll is unreachable with default settings |
+| FFMPEG-01 | HIGH | PENDING | — | "Fit X MB" export never re-checks size after the one corrective re-encode; long clips silently exceed the limit |
+| LIB-01 | HIGH | PENDING | — | Corrupt library.json silently resets the index and is overwritten on the next change |
+| LIB-03 | HIGH | PENDING | — | persist() ignores atomic-write errors: changes exist only in memory |
+| MAC-01 | HIGH | PENDING | — | Video PTS is taken at encoder-output time instead of from the captured sample (confirmed jitter) |
+| MAC-02 | HIGH | PENDING | — | Window capture silently degrades to full-display capture when the target window is not on screen |
+| REC-01 | HIGH | PENDING | — | Periodic PAT/PMT is folded into the video PID as garbage PES, not emitted as PSI |
+| REC-03 | HIGH | PENDING | — | Malformed PSI pointer_field panics the TS feed goroutine |
+| CONC-01 | HIGH | PENDING | — | Data race on Recorder.last between rapid Save calls (double hotkey) |
+| CONC-04 | HIGH | PENDING | — | AACEncoder and Capture fields mutated from several dispatch queues without synchronization (Swift helper) |
+| WIN-01 | HIGH | PENDING | — | Save() reads capture metadata without the mutex (data race) |
+| B-MAC-02 | HIGH | PENDING | — | `readErr` exit path leaks the running capture helper process |
+| EDGE-01 | HIGH | PENDING | — | macOS screenshot hotkey always fails — Windows-only grabbers in shared `screenshot()` |
+| MAC-04 | HIGH | PENDING | — | "Restart to update" starts a second instance that is handed off to the old one, then quits the app |
+| B-PERF-01 | HIGH | PENDING | — | Measured live capture uses ~6-7% of a core in the tray process plus ~6.5% in the helper, vs README "Under 1% CPU" |
+| B-EDGE-02 | HIGH | PENDING | — | Permission-grant auto-relaunch can leave the user with no Snag instance |
+| EDGE-02 | HIGH | PENDING | — | Enabling "Only capture during games" on macOS prevents any capture instead of auto-starting |
+| BUILD-01 | HIGH | PENDING | — | Bundled arm64 FFmpeg is nonfree/GPLv3 and self-declares it is not legally redistributable |
+| B-NET-08 | MEDIUM | PENDING | — | Uploader redirects forward custom authentication headers to a different host |
+| FE-01 | MEDIUM | PENDING | — | `?mock` backend bypass is compiled into production builds (no DEV gate) |
+| NET-03 | MEDIUM | PENDING | — | In-app FFmpeg download silently skips SHA-256 verification when the checksum cannot be read |
+| NET-04 | MEDIUM | PENDING | — | macOS stores the AI key in Keychain via a command-line argument, exposing it in the process list |
+| NET-05 | MEDIUM | PENDING | — | Imported `.sxcu` uploaders can target arbitrary hosts including loopback/link-local (SSRF surface) |
+| B-EDGE-11 | MEDIUM | PENDING | — | Clips on a detached removable/network drive are removed from the library and lose metadata |
+| B-EDGE-12 | MEDIUM | PENDING | — | macOS "move to Trash" silently permanently deletes clips when Trash is unavailable |
+| B-EDGE-13 | MEDIUM | PENDING | — | Quit/crash during a save leaves orphan staging `.ts` files and no clip |
+| B-FE-09 | MEDIUM | PENDING | — | Optimistic settings write is not rolled back when the backend rejects it |
+| B-FE-10 | MEDIUM | PENDING | — | Track mute/volume edits silently no-op when `mix` is empty while track rows are shown |
+| B-LIB-06 | MEDIUM | PENDING | — | Atomic index writes are not fsynced — a crash can leave a zero-length or truncated library.json |
+| BUILD-03 | MEDIUM | PENDING | — | Both release workflows upload an asset named checksums.txt to the same GitHub release, so one platform's hashes are lost |
+| BUILD-04 | MEDIUM | PENDING | — | macOS checksums.txt stores a build-path prefix instead of the asset basename, breaking updater verification and shasum -c |
+| BUILD-05 | MEDIUM | PENDING | — | macOS release upload races release creation in the Windows release workflow |
+| EDGE-07 | MEDIUM | PENDING | — | Corrupted settings.json silently resets every preference and is overwritten on the next save |
+| FE-02 | MEDIUM | PENDING | — | Backend call failures are silently unhandled across clip/library/player actions |
+| FE-03 | MEDIUM | PENDING | — | Failed GPU re-probe leaves the "Test again" button permanently stuck |
+| FFMPEG-06 | MEDIUM | PENDING | — | Replace-original moves the source to trash before copying the export; a failed move orphans the library entry |
+| LIB-04 | MEDIUM | PENDING | — | Debounced index is never flushed on shutdown; last 300 ms of changes are lost |
+| LIB-05 | MEDIUM | PENDING | — | DeleteFolder clears clip assignments even when folders.json cannot be saved |
+| LIB-06 | MEDIUM | PENDING | — | Worker flags thumbnails/sprites as generated when ffmpeg exits 0 without producing a file |
+| MAC-07 | MEDIUM | PENDING | — | Mic path assumes a 48 kHz mono input; fallback feeds native-rate samples to a 48 kHz AAC encoder |
+| NET-01 | MEDIUM | PENDING | — | `newerVersion` is not semver-aware: pre-releases and build metadata compare incorrectly |
+| REC-02 | MEDIUM | PENDING | — | Audio() emits PAT/PMT on every audio frame because audioN is never incremented on the header path |
+| REC-04 | MEDIUM | PENDING | — | DropSilentMic never drops a mic that has never been loud |
+| REC-05 | MEDIUM | PENDING | — | macOS silence padding emits ~43 ms of audio per second and shares one activity flag between game audio and mic |
+| WIN-02 | MEDIUM | PENDING | — | Stale saved monitor index passed to ddagrab after MonitorAt() fallback |
+| WIN-07 | MEDIUM | PENDING | — | Fullscreen detection treats any monitor-covering window as a game |
+| WIN-08 | MEDIUM | PENDING | — | Restart limit never trips when ffmpeg emits at least one frame |
+| B-LIB-07 | MEDIUM | PENDING | — | Fixed `.tmp` filename plus non-serialized persists allow two writers to corrupt the index |
+| B-LIB-09 | MEDIUM | PENDING | — | Storage-budget pruning deletes source files without accounting for in-flight jobs or thumbnail work |
+| B-MAC-10 | MEDIUM | PENDING | — | Immediate Start after Stop can be swallowed by the recorder state race |
+| CONC-03 | MEDIUM | PENDING | — | Voice-trigger capture thread leaked when resampler setup fails |
+| CONC-05 | MEDIUM | PENDING | — | SubmitTask spawns unbounded goroutines and drops references to still-running tasks |
+| CONC-06 | MEDIUM | PENDING | — | `applySettings` runs concurrently per save; rapid settings changes overlap restarts/probes |
+| CONC-07 | MEDIUM | PENDING | — | Windows audio pipes are closed while `Accept()` may still be blocked on stop |
+| WIN-06 | MEDIUM | PENDING | — | PlayWav mutates a global slice without synchronization |
+| B-MAC-06 | MEDIUM | PENDING | — | Fire-and-forget `cmd.Start()` calls leave zombie helper processes |
+| EDGE-09 | MEDIUM | PENDING | — | Unplugging an external display silently switches capture to the wrong screen |
+| EDGE-10 | MEDIUM | PENDING | — | macOS capture stops permanently after 4 startup failures, while Windows endlessly recovers from GPU pipeline resets |
+| FFMPEG-02 | MEDIUM | PENDING | — | `hevc_videotoolbox` shrink encoder is unreachable — never present in the availability set used to gate tries |
+| MAC-03 | MEDIUM | PENDING | — | SCK stream-stop errors are logged only; no restart or helper exit, so capture stalls until the 8-second watchdog |
+| WIN-03 | MEDIUM | PENDING | — | WASAPI capture never reacts to device change, default switch or hot-unplug |
+| WIN-04 | MEDIUM | PENDING | — | Toast DPI scaling uses system DPI on all monitors |
+| WIN-05 | MEDIUM | PENDING | — | SetWindowDisplayAffinity failure ignored; UI claims capture exclusion unconditionally |
+| WIN-09 | MEDIUM | PENDING | — | Nested cmd.exe quoting in RunAfterExit can break relaunch/uninstall cleanup |
+| WIN-10 | MEDIUM | PENDING | — | Uninstall leaves Snag.exe.old and can leave the app installed |
+| EDGE-11 | MEDIUM | PENDING | — | Disk-backed ring buffer writes segments while holding the recorder mutex, stalling capture on slow/removable media |
+| EDGE-04 | MEDIUM | PENDING | — | macOS onboarding always shows the optional-microphone card because the frontend checks `"authorized"` but the backend returns `"granted"` |
+| EDGE-05 | MEDIUM | PENDING | — | macOS first run dead-ends at "Get FFmpeg" when the bundled binary is missing |
+| EDGE-06 | MEDIUM | PENDING | — | macOS encoder UI offers invalid Windows/CPU encoders when VideoToolbox probe has not succeeded (typical first run) |
+| EDGE-14 | MEDIUM | PENDING | — | Hotkey conflicts with a game/other app are invisible at startup because Wails defers OS binding until after `app.Run` |
+| FE-04 | MEDIUM | PENDING | — | Viewer's global Space shortcut prevents keyboard activation of focused buttons |
+| FE-05 | MEDIUM | PENDING | — | Escape in a viewer dialog also navigates away to the library |
+| FE-08 | MEDIUM | PENDING | — | Context-menu "Move to Trash" deletes a clip with no confirmation and no feedback |
+| BUILD-02 | MEDIUM | PENDING | — | Universal bundle mixes two different FFmpeg distributions; README provenance claim is false and the x64 slice has no license file |
+| BUILD-06 | MEDIUM | PENDING | — | Info.plist bundle versions are hardcoded at 0.1.0 and never stamped with SNAG_VERSION |
+| BUILD-07 | MEDIUM | PENDING | — | "Notarization-ready" DMG is signed with --timestamp=none and there is no notarize/staple step; release DMGs are ad-hoc signed |
+| BUILD-08 | MEDIUM | PENDING | — | installer/payload/Snag.exe is untracked and exists locally as a 0-byte placeholder: fresh clones cannot build the installer, direct builds can embed an empty EXE |
+| BUILD-12 | MEDIUM | PENDING | — | Tag pushes publish releases with no dependency on the check workflow or an approval gate |
+| B-NET-10 | LOW | PENDING | — | Updater checksum verification and file swap use predictable temp paths with a same-user TOCTOU window |
+| BUILD-10 | LOW | PENDING | — | GitHub Actions are referenced by mutable major tags rather than pinned commit SHAs |
+| BUILD-11 | LOW | PENDING | — | macos.yml grants contents:write to pull_request runs |
+| BUILD-14 | LOW | PENDING | — | Signing helper installs a trusted root CA with a hardcoded password and an unencrypted private key (no secret is actually committed) |
+| LIB-07 | LOW | PENDING | — | Media server sends wildcard CORS and never validates Host/Origin (loopback bind itself is correct) |
+| NET-06 | LOW | PENDING | — | Copy diagnostics includes the absolute .app bundle path, leaking local username/directory layout |
+| B-LIB-08 | LOW | PENDING | — | Waveform cache for audio tracks 4+ survives `ReplaceFile` and is served for the replacement file |
+| B-REC-06 | LOW | PENDING | — | Feed discards 188 bytes on a false sync byte, silently dropping real TS packets |
+| EDGE-08 | LOW | PENDING | — | No version migration for settings written by older builds; unknown keys are dropped on next save |
+| FE-06 | LOW | PENDING | — | Overlapping cuts are double-counted in the editor's "kept" length / size estimate |
+| FE-07 | LOW | PENDING | — | UI "instant, original quality" claim disagrees with backend when cuts lie outside the trim range |
+| FFMPEG-03 | LOW | PENDING | — | Merge output name is not sanitized — path traversal / nested path written outside Exports |
+| FFMPEG-05 | LOW | PENDING | — | FFmpeg extraction leaves `.part` temp files behind on disk-full / copy error |
+| FFMPEG-07 | LOW | PENDING | — | Shrink result that is not ≥10% smaller is discarded but the clip is still marked "shrunk" |
+| NET-02 | LOW | PENDING | — | Ignored `http.NewRequestWithContext` error leads to nil-pointer panic in update and FFmpeg download paths |
+| CONC-08 | LOW | PENDING | — | macOS capture calls `cmd.Wait()` before all stdout reads are complete |
+| EDGE-15 | LOW | PENDING | — | A second instance performs full initialization (and deletes update backups) before the single-instance check |
+| FFMPEG-04 | LOW | PENDING | — | Motion-blur preview files are never deleted — unbounded disk leak in dataDir/tmp |
+| B-EDGE-15 | LOW | PENDING | — | Windows reserved device names are not sanitized in generated clip/export filenames |
+| B-MAC-05 | LOW | PENDING | — | Leaked `CheckedContinuation` prints a Swift runtime warning on every capture |
+| FE-09 | LOW | PENDING | — | Platform-specific labels are wrong on the "other" OS |
+| MAC-06 | LOW | PENDING | — | App Nap assertion is started before capture and is never ended when startup fails (`stop()` is dead code) |
+| WIN-11 | LOW | PENDING | — | Process-loopback handler violates COM refcount/lifetime rules |
+| PERF-01 | LOW | PENDING | — | Idle 1 Hz status ticker forks `ps` every second on macOS |
+| PERF-02 | LOW | PENDING | — | Capture-to-buffer mux path allocates ~3.1x the frame bytes per video frame |
+| PERF-03 | LOW | PENDING | — | Windows WASAPI capture polls on a 10 ms ticker (100 wakeups/s per audio source) |
+| FFMPEG-08 | LOW | PENDING | — | Canceling a queued job does not emit a state change |
+| B-BUILD-06 | LOW | PENDING | — | Local macOS builds silently enable self-update against the upstream repo, contradicting the docs |
+| BUILD-09 | LOW | PENDING | — | Windows release/CI builds mutate tracked manifests (npm install, go mod tidy) instead of locked installs |
+| BUILD-13 | LOW | PENDING | — | macOS and Windows stamp different version string formats from the same tag |
+| BUILD-15 | LOW | PENDING | — | SIL OFL font license texts are not distributed with the app, and README under-reports the bundled fonts |
+| BUILD-16 | LOW | PENDING | — | Plain `go build` links at macOS 11.0 despite a declared 13.0 minimum |
+| BUILD-17 | LOW | PENDING | — | Windows CI never tests the root package or Windows-only installer code |
+| B-FFMPEG-07 | LOW | PENDING | — | Discord size-limit numbers are inconsistent across code, UI, mock and docs; no single constant exists |
+| WIN-12 | LOW | PENDING | — | Windows 10 advertises Windows 11-only per-process audio toggle |
+| PERF-04 | INFO | PENDING | — | Replay buffer has no byte cap by default; segment capacity is inherited upward and never shrinks |
+| B-FE-11 | INFO | PENDING | — | govulncheck finds no known Go vulnerabilities (offline run) |
+| FE-10 | INFO | PENDING | — | npm audit: 1 high advisory in Vite is dev-only, not in the shipped app |
+| NET-07 | INFO | PENDING | — | README "What goes online" omits the voice keyword-spotter downloads |
+| ADD-01 | HIGH | PENDING | — | Unlocked job struct copy races with the worker |
+| ADD-02 | HIGH | PENDING | — | Active TS segment ignores configured byte/duration caps |
+| ADD-03 | LOW | PENDING | — | `hostOf()` leaks URL userinfo credentials in uploader list |
+
+Statuses: FIXED, FIXED-UNVERIFIED, INVALID, BLOCKED, SKIPPED, N/A (INFO observation), PENDING.
