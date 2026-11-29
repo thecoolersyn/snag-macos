@@ -50,11 +50,26 @@ main 1440×900 display at 60 fps, HEVC hardware encode, system audio on, mic off
 | `SnagCapture` (SCK + VT + AAC) | ~39 MB | 0.17 s (~1.7% of one core) |
 | **Total** | **~118 MB** | **~2.5% of one core** |
 
-The <1% target is met by the Go process alone but not by the combined total on
-this machine. The remaining cost is SCK's frame delivery and the VideoToolbox
-session. Ideas to close the gap: lower `queueDepth` to 3, skip duplicate frames
-(SCK already throttles to the display's native rate), and avoid AAC encoding when
-`captureSystemAudio` is off. Re-measure on the target hardware before shipping.
+An independent pass later sampled instantaneous CPU over three 8 s windows on
+the same class of hardware (1440×900@60 HEVC, webview open) and saw the tray at
+6.1–6.9% and the helper at 6.4–6.5% — about 12–13% combined. The <1% claim was
+therefore removed from the README. Two measurable hot spots have since been
+fixed, with local benchmarks:
+
+| Hot spot | Before | After |
+|---|---|---|
+| `winapi.ProcessUsage` (1 Hz ticker, macOS) | 4.10 ms, 46.7 KB, 94 allocs, one `ps` fork per call | 559 ns, 0 B, 0 allocs, no fork (`getrusage`) |
+| `tsmux.Muxer.Video` (20,833-byte frame) | 15.3 µs, 65.3 KB, 3 allocs | 4.5 µs, 0 B, 0 allocs |
+
+The remaining cost is SCK's frame delivery, VideoToolbox, the Swift helper's
+Annex-B copy, and AAC encoding. Ideas to close the gap: lower `queueDepth` to 3,
+skip duplicate frames (SCK already throttles to the display's native rate), and
+avoid AAC encoding when `captureSystemAudio` is off.
+
+**Human follow-up:** with the current build, sample both PIDs with
+`ps -p <app>,<helper> -o time=` twice, 8 s apart, during a steady capture, and
+record instantaneous CPU with the webview both open and closed. Update the two
+tables above with the new numbers before shipping.
 
 There is no Windows measurement on this machine, so the "smaller than Windows"
 comparison is **not yet evidenced**; it needs the same `ps`-style sample on a

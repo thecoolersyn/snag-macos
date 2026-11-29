@@ -23,7 +23,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-MAC-02 | HIGH | FIXED | 231bbf7 | readErr path kills and reaps the helper via stopHelper. Test: TestStopHelperKillsAndReaps. |
 | EDGE-01 | HIGH | FIXED-UNVERIFIED | d2ca2f0 | Platform screenshot boundary; macOS uses screencapture. Human: press Cmd+F8 with Screen Recording granted and confirm a PNG in Movies/Snag/Screenshots. |
 | MAC-04 | HIGH | FIXED-UNVERIFIED | f296ac7 | Fresh-instance relaunch flag + awaited 'open -n' shared helper. Human: stage an update and click Restart to update on macOS; confirm one instance remains. |
-| B-PERF-01 | HIGH | PENDING | — | Measured live capture uses ~6-7% of a core in the tray process plus ~6.5% in the helper, vs README "Under 1% CPU" |
+| B-PERF-01 | HIGH | FIXED-UNVERIFIED | 04604c5 | README CPU claim corrected; hot spots fixed with recorded before/after benches. Human: re-measure instantaneous CPU of app+helper during a 1440x900@60 HEVC capture with webview open/closed and update docs table. |
 | B-EDGE-02 | HIGH | FIXED-UNVERIFIED | bc7ffd1 | Permission relaunch uses fresh-instance helper and waits before quitting old instance. Human: deny Screen Recording, grant it in System Settings, click Allow Screen Recording, confirm the menu-bar icon stays. |
 | EDGE-02 | HIGH | FIXED | f449bbf | Smart Mode is Windows-only in backend and UI; previously saved macOS value no longer blocks auto-start. Test: TestSmartModeOnlyActiveOnWindows. |
 | BUILD-01 | HIGH | BLOCKED | 86d32d3 | See ledger note: licensing decision, recommended LGPL-only build. |

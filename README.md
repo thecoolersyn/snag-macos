@@ -27,7 +27,7 @@ Windows uses NVENC/AMF/Quick Sync. The macOS port uses **ScreenCaptureKit + Vide
 
 | | |
 |---|---|
-| **Under 1% CPU** | with NVENC/AMF/Quick Sync (Windows) or VideoToolbox (macOS) doing the work |
+| **Hardware-accelerated encoding** | NVENC/AMF/Quick Sync (Windows) or VideoToolbox (macOS) does the video encode; on macOS a 1440×900@60 HEVC capture measured ~12% of one core across the app and capture helper before recent sampling/mux optimizations (see `docs/MACOS_MANUAL_TEST.md`) |
 | **0 MB written** | while you play, until you press save |
 | **Local** | no account, no cloud, no telemetry |
 
