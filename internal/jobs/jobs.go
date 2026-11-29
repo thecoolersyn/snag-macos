@@ -98,9 +98,25 @@ type Manager struct {
 }
 
 func New(d Deps) *Manager {
+	purgePreviews(d.TmpDir)
 	m := &Manager{d: d, queue: make(chan *Job, 256), taskSem: make(chan struct{}, 8)}
 	go m.worker()
 	return m
+}
+
+// Preview files are written to TmpDir and never referenced by the library.
+// Remove previews older than an hour so repeated previews cannot fill the disk.
+func purgePreviews(dir string) {
+	if dir == "" {
+		return
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "preview-*"))
+	cutoff := time.Now().Add(-time.Hour)
+	for _, f := range files {
+		if st, err := os.Stat(f); err == nil && st.ModTime().Before(cutoff) {
+			os.Remove(f)
+		}
+	}
 }
 
 func newID() string {

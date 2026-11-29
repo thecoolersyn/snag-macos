@@ -103,8 +103,8 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FFMPEG-07 | LOW | FIXED | f4fd111 | Discarded shrinks no longer set Shrunk flag. Test: TestShrinkWorthKeeping. |
 | NET-02 | LOW | FIXED | 24a3a95 | Check NewRequestWithContext errors at all 8 call sites (updaters, fetchSum, ffmpeg download). Tests: TestFetchSumBadURL, TestFetchChecksumBadURL. |
 | CONC-08 | LOW | FIXED-UNVERIFIED | d06f53f | cmd.Wait now waits for stdout feed to finish. Human: run a live macOS capture and save immediately after stopping; confirm the end of the clip is present. |
-| EDGE-15 | LOW | SKIPPED | aa7f176 | No safe change made: Wails performs the single-instance check inside app.Run, after newCore has already run destructive startup cleanup (e.g. removing FFmpeg .old files). Moving the check earlier requires a cross-platform pre-Wails instance lock/handshake that cannot be validated on this macOS-only host without risking the Windows build. Recommended: add a lightweight dataDir instance lock acquired before newCore, released on shutdown, with second-instance notification. |
-| FFMPEG-04 | LOW | PENDING | — | Motion-blur preview files are never deleted — unbounded disk leak in dataDir/tmp |
+| EDGE-15 | LOW | SKIPPED | 49a91e0 | See ledger: needs pre-Wails cross-platform instance lock. |
+| FFMPEG-04 | LOW | FIXED | 80c6948 | Stale preview files purged at manager startup. Test: TestPurgePreviews. |
 | B-EDGE-15 | LOW | PENDING | — | Windows reserved device names are not sanitized in generated clip/export filenames |
 | B-MAC-05 | LOW | PENDING | — | Leaked `CheckedContinuation` prints a Swift runtime warning on every capture |
 | FE-09 | LOW | PENDING | — | Platform-specific labels are wrong on the "other" OS |

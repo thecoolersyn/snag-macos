@@ -2,6 +2,8 @@ package jobs
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -96,5 +98,28 @@ func TestTrimKeepsRunningJobs(t *testing.T) {
 	m.trimLocked()
 	if len(m.jobs) != 50 {
 		t.Fatalf("trim kept %d running jobs, want all 50", len(m.jobs))
+	}
+}
+
+func TestPurgePreviews(t *testing.T) {
+	dir := t.TempDir()
+	old := filepath.Join(dir, "preview-old.mp4")
+	fresh := filepath.Join(dir, "preview-fresh.mp4")
+	if err := os.WriteFile(old, []byte("old"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(fresh, []byte("new"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	oldTime := time.Now().Add(-2 * time.Hour)
+	if err := os.Chtimes(old, oldTime, oldTime); err != nil {
+		t.Fatal(err)
+	}
+	purgePreviews(dir)
+	if _, err := os.Stat(old); err == nil {
+		t.Fatal("stale preview was not removed")
+	}
+	if _, err := os.Stat(fresh); err != nil {
+		t.Fatal("recent preview was removed")
 	}
 }
