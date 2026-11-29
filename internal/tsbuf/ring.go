@@ -422,6 +422,9 @@ func parsePAT(payload []byte) int {
 		return -1
 	}
 	ptr := int(payload[0])
+	if 1+ptr >= len(payload) {
+		return -1
+	}
 	t := payload[1+ptr:]
 	if len(t) < 8 || t[0] != 0x00 {
 		return -1
@@ -446,6 +449,9 @@ func parsePMT(payload []byte) (int, byte) {
 		return -1, 0
 	}
 	ptr := int(payload[0])
+	if 1+ptr >= len(payload) {
+		return -1, 0
+	}
 	t := payload[1+ptr:]
 	if len(t) < 12 || t[0] != 0x02 {
 		return -1, 0

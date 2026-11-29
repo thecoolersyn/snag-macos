@@ -16,7 +16,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | MAC-01 | HIGH | PENDING | — | Video PTS is taken at encoder-output time instead of from the captured sample (confirmed jitter) |
 | MAC-02 | HIGH | PENDING | — | Window capture silently degrades to full-display capture when the target window is not on screen |
 | REC-01 | HIGH | PENDING | — | Periodic PAT/PMT is folded into the video PID as garbage PES, not emitted as PSI |
-| REC-03 | HIGH | PENDING | — | Malformed PSI pointer_field panics the TS feed goroutine |
+| REC-03 | HIGH | FIXED | 5877f05 | Guard 1+ptr in parsePAT/parsePMT; malformed PSI packets are dropped. Test: TestMalformedPSIPointerField. |
 | CONC-01 | HIGH | PENDING | — | Data race on Recorder.last between rapid Save calls (double hotkey) |
 | CONC-04 | HIGH | PENDING | — | AACEncoder and Capture fields mutated from several dispatch queues without synchronization (Swift helper) |
 | WIN-01 | HIGH | PENDING | — | Save() reads capture metadata without the mutex (data race) |
