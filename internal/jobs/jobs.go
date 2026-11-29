@@ -107,13 +107,19 @@ func newID() string {
 	return hex.EncodeToString(b)
 }
 
+// snapshot copies a job without its cancel function. Caller must hold m.mu.
+func snapshot(j *Job) Job {
+	out := *j
+	out.cancel = nil
+	return out
+}
+
 func (m *Manager) List() []Job {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := make([]Job, len(m.jobs))
 	for i, j := range m.jobs {
-		out[i] = *j
-		out[i].cancel = nil
+		out[i] = snapshot(j)
 	}
 	return out
 }
@@ -182,6 +188,7 @@ func (m *Manager) SubmitTask(kind, clipID, label string, fn Task) Job {
 	if len(m.jobs) > 40 {
 		m.jobs = m.jobs[:40]
 	}
+	res := snapshot(j)
 	m.mu.Unlock()
 	m.emit(true)
 	go func() {
@@ -200,7 +207,7 @@ func (m *Manager) SubmitTask(kind, clipID, label string, fn Task) Job {
 		m.mu.Unlock()
 		m.emit(true)
 	}()
-	return *j
+	return res
 }
 
 func (m *Manager) Busy() bool {
@@ -220,10 +227,11 @@ func (m *Manager) enqueue(j *Job) Job {
 	if len(m.jobs) > 40 {
 		m.jobs = m.jobs[:40]
 	}
+	res := snapshot(j)
 	m.mu.Unlock()
 	m.queue <- j
 	m.emit(true)
-	return *j
+	return res
 }
 
 func (m *Manager) Cancel(id string) {
@@ -285,7 +293,7 @@ func (m *Manager) worker() {
 				j.Size = st.Size()
 			}
 		}
-		done := *j
+		done := snapshot(j)
 		m.mu.Unlock()
 		m.emit(true)
 		if done.Status == "done" && m.d.OnDone != nil {

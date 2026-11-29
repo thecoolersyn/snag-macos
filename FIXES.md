@@ -126,7 +126,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-FE-11 | INFO | PENDING | — | govulncheck finds no known Go vulnerabilities (offline run) |
 | FE-10 | INFO | PENDING | — | npm audit: 1 high advisory in Vite is dev-only, not in the shipped app |
 | NET-07 | INFO | PENDING | — | README "What goes online" omits the voice keyword-spotter downloads |
-| ADD-01 | HIGH | PENDING | — | Unlocked job struct copy races with the worker |
+| ADD-01 | HIGH | FIXED | 6601201 | Snapshot jobs under m.mu in SubmitTask/enqueue/List/OnDone; no cancel leaked. Test: TestSubmitSnapshotsRaceFree (-race). |
 | ADD-02 | HIGH | PENDING | — | Active TS segment ignores configured byte/duration caps |
 | ADD-03 | LOW | PENDING | — | `hostOf()` leaks URL userinfo credentials in uploader list |
 
