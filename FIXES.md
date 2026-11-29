@@ -81,7 +81,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | EDGE-14 | MEDIUM | FIXED-UNVERIFIED | 52ffa78 | Hotkey registration deferred until Wails event loop is running. Human: bind a conflicting system hotkey, launch Snag, and confirm the conflict is reported. |
 | FE-04 | MEDIUM | FIXED-UNVERIFIED | 937b5c0 | Viewer shortcuts skip focused interactive controls so Space/Enter work natively. Human: Tab to a button in the viewer and press Space; confirm the button activates instead of toggling playback. |
 | FE-05 | MEDIUM | FIXED-UNVERIFIED | 69477b8 | Viewer shortcuts ignored while a dialog is open. Human: open a viewer dialog, press Escape, confirm only the dialog closes and the viewer stays open. |
-| FE-08 | MEDIUM | PENDING | — | Context-menu "Move to Trash" deletes a clip with no confirmation and no feedback |
+| FE-08 | MEDIUM | FIXED-UNVERIFIED | 0f10623 | Context-menu trash action now confirms and toasts success. Human: use Move to Trash on a clip card and confirm cancel/success/failure paths. |
 | BUILD-02 | MEDIUM | PENDING | — | Universal bundle mixes two different FFmpeg distributions; README provenance claim is false and the x64 slice has no license file |
 | BUILD-06 | MEDIUM | PENDING | — | Info.plist bundle versions are hardcoded at 0.1.0 and never stamped with SNAG_VERSION |
 | BUILD-07 | MEDIUM | PENDING | — | "Notarization-ready" DMG is signed with --timestamp=none and there is no notarize/staple step; release DMGs are ad-hoc signed |

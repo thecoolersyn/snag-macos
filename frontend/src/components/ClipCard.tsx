@@ -100,7 +100,18 @@ export function ClipCard({ clip, selected, selecting, voiceHit, onToggleSelect, 
         ...(aiReady() && !clip.export ? [{ label: "Name with AI", icon: <Sparkle size={15} />, onSelect: () => nameWithAI(clip.id) }] : []),
         { label: clip.shrunk ? "Already shrunk" : "Shrink file", icon: <ArrowsInSimple size={15} />, disabled: clip.shrunk, onSelect: () => shrink([clip.id]) },
         "sep",
-        { label: `Move to ${trashLabel()}`, icon: <Trash size={15} />, danger: true, onSelect: () => api.deleteClips([clip.id]) },
+        {
+          label: `Move to ${trashLabel()}`, icon: <Trash size={15} />, danger: true,
+          onSelect: async () => {
+            if (!window.confirm(`Move "${clip.title}" to ${trashLabel()}?`)) return;
+            try {
+              await api.deleteClips([clip.id]);
+              useStore.getState().toast("success", "Clip moved to trash");
+            } catch {
+              // the shared API error handler already toasts the reason
+            }
+          },
+        },
       ]}
     >
       <div
