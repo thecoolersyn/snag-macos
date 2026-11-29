@@ -68,11 +68,27 @@ export const useStore = create<State>((set, get) => ({
     }
   },
   refreshClips: async () => {
-    const clips = await api.clips();
-    set({ clips: clips ?? [] });
+    try {
+      const clips = await api.clips();
+      set({ clips: clips ?? [] });
+    } catch (e) {
+      get().toast("error", String(e));
+    }
   },
   patchClip: (c) => set({ clips: get().clips.map((x) => (x.id === c.id ? c : x)) }),
 }));
+
+let lastFailure = "";
+let lastFailureAt = 0;
+window.addEventListener("snag:backend-error", (event) => {
+  const message = String((event as CustomEvent).detail);
+  const now = Date.now();
+  // A call site may also toast the same error; avoid stacking duplicates.
+  if (message === lastFailure && now - lastFailureAt < 1000) return;
+  lastFailure = message;
+  lastFailureAt = now;
+  useStore.getState().toast("error", message);
+});
 
 export async function boot() {
   const s = useStore.getState();

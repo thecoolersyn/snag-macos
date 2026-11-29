@@ -217,9 +217,19 @@ export type Estimate = { width: number; height: number; kbps: number; mbPerMin: 
 
 let useMock = false;
 
+// A failed backend call must never disappear silently. The store listens for
+// this event and shows an error toast; we rethrow so callers can still handle
+// the failure locally.
+function reportFailure(e: unknown): void {
+  window.dispatchEvent(new CustomEvent("snag:backend-error", { detail: String(e) }));
+}
+
 const call = <T,>(method: string, ...args: unknown[]): Promise<T> => {
   if (useMock) return mock.call(method, args) as Promise<T>;
-  return Call.ByName(`main.SnagService.${method}`, ...args) as Promise<T>;
+  return (Call.ByName(`main.SnagService.${method}`, ...args) as Promise<T>).catch((e) => {
+    reportFailure(e);
+    throw e;
+  });
 };
 
 export async function connect(): Promise<Bootstrap> {
