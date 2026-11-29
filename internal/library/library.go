@@ -422,8 +422,9 @@ func applyPatch(c *Clip, p Patch) {
 func (l *Library) dropFiles(id string) {
 	os.Remove(l.ThumbPath(id))
 	os.Remove(l.SpritePath(id))
-	for i := 0; i < 4; i++ {
-		os.Remove(l.wavePath(id, i))
+	files, _ := filepath.Glob(filepath.Join(l.ThumbDir(), id+"_wave*.bin"))
+	for _, f := range files {
+		os.Remove(f)
 	}
 }
 

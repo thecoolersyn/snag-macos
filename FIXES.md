@@ -93,7 +93,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | BUILD-14 | LOW | FIXED-UNVERIFIED | 9b460a4 | Signing helper hardened; no trusted root installed. Human: run it on a Mac with SNAG_SIGN_PASS set and confirm keychain import works without a hardcoded CA. |
 | LIB-07 | LOW | FIXED | 32f28f0 | Media server rejects foreign Host/Origin and drops wildcard CORS. Test: TestOriginAllowed. |
 | NET-06 | LOW | FIXED | 1289a81 | Diagnostics redact bundle path to ~/... or basename. Test: TestRedactPath. |
-| B-LIB-08 | LOW | PENDING | — | Waveform cache for audio tracks 4+ survives `ReplaceFile` and is served for the replacement file |
+| B-LIB-08 | LOW | FIXED | 857d88f | dropFiles globs all waveform caches, not just tracks 0-3. Test: TestDropFilesRemovesAllWaveformCaches. |
 | B-REC-06 | LOW | PENDING | — | Feed discards 188 bytes on a false sync byte, silently dropping real TS packets |
 | EDGE-08 | LOW | PENDING | — | No version migration for settings written by older builds; unknown keys are dropped on next save |
 | FE-06 | LOW | PENDING | — | Overlapping cuts are double-counted in the editor's "kept" length / size estimate |

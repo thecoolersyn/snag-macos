@@ -158,3 +158,17 @@ func TestOutputProducedRequiresFile(t *testing.T) {
 		t.Fatal("a failed command was reported as generated")
 	}
 }
+
+func TestDropFilesRemovesAllWaveformCaches(t *testing.T) {
+	dir := t.TempDir()
+	l := Open(dir, func() ffmpeg.Tools { return ffmpeg.Tools{} }, nil)
+	os.MkdirAll(l.ThumbDir(), 0o755)
+	high := l.wavePath("clip", 7)
+	if err := os.WriteFile(high, []byte("wave"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	l.dropFiles("clip")
+	if _, err := os.Stat(high); err == nil {
+		t.Fatal("waveform cache for track 7 survived dropFiles")
+	}
+}
