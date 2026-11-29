@@ -18,6 +18,10 @@ func TestMaxBytesCap(t *testing.T) {
 	if r.bytes != 10*perSegment {
 		t.Fatalf("bytes = %d", r.bytes)
 	}
+	// startSegment only assigns PTS to segments; the live feed normally sets
+	// lastPTS. Set it explicitly so Buffered() uses deterministic PTS deltas
+	// instead of wall-clock time (which made this test flaky on slow clocks).
+	r.lastPTS = 9 * clock
 	r.SetMaxBytes(3 * perSegment)
 	if r.bytes > 3*perSegment {
 		t.Fatalf("cap not applied: bytes=%d want<=%d", r.bytes, 3*perSegment)

@@ -17,7 +17,7 @@ func TestRedactPath(t *testing.T) {
 	if strings.Contains(got, filepath.Base(home)) || strings.Contains(got, home) {
 		t.Fatalf("bundle path leaked the home directory: %q", got)
 	}
-	if got != "~/Applications/Snag.app" {
+	if filepath.ToSlash(got) != "~/Applications/Snag.app" {
 		t.Fatalf("redacted path = %q", got)
 	}
 }

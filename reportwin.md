@@ -747,6 +747,7 @@ The current architecture is sound: a single Wails `SnagService` boundary, build-
 - **Recommended Fix:** Compare with `filepath.ToSlash(got)` in the test, or make `redactPath` return a canonical slash-separated form.
 - **Windows Considerations:** Backslashes in diagnostics are harmless but inconsistent with the rest of the report format.
 - **Verification:** Confirmed by running the test on Windows with Go 1.26.0.
+- **Remediation Status:** FIXED — `diagnostics_test.go` now compares `filepath.ToSlash(got)`, making the assertion separator-independent. Verified: `go test -run TestRedactPath .` passes on Windows; privacy behavior unchanged.
 
 ### [WIN-038] macOS helper test is compiled and run on Windows
 
@@ -763,6 +764,7 @@ The current architecture is sound: a single Wails `SnagService` boundary, build-
 - **Recommended Fix:** Add `//go:build darwin` to the test, or replace the fake helper with a Go test binary that is portable across platforms.
 - **Windows Considerations:** `internal/helper` itself is shared; the test, not the implementation, is macOS-specific.
 - **Verification:** Confirmed by running the test on Windows.
+- **Remediation Status:** FIXED — added `//go:build darwin` to `internal/helper/secret_test.go`. Verified: on Windows the test is skipped (`no tests to run`), and `GOOS=darwin go test -c ./internal/helper` compiles successfully.
 
 ### [WIN-039] Folder save-failure test relies on Unix chmod semantics
 
@@ -779,6 +781,7 @@ The current architecture is sound: a single Wails `SnagService` boundary, build-
 - **Recommended Fix:** Inject a failing save function (or use a path that cannot be renamed) instead of chmod, or skip on Windows with a documented reason.
 - **Windows Considerations:** Do not weaken `DeleteFolder` to satisfy the test — the source handles save errors correctly.
 - **Verification:** Confirmed by running the test on Windows and reading the implementation.
+- **Remediation Status:** FIXED — the test now forces a portable save failure by pointing `l.foldersPath` at an existing directory instead of using `os.Chmod`; production rollback logic is untouched. Verified: `go test -run TestDeleteFolderSaveFailureKeepsAssignments ./internal/library` passes on Windows.
 
 ### [WIN-040] TS buffer cap test is flaky on Windows timer resolution
 
@@ -795,6 +798,7 @@ The current architecture is sound: a single Wails `SnagService` boundary, build-
 - **Recommended Fix:** Set deterministic PTS/wall values in the test (e.g. `seg.wall = time.Now().Add(-time.Second)`) before asserting, instead of relying on elapsed real time.
 - **Windows Considerations:** Windows default timer resolution (~15.6 ms) is coarser than macOS; tests should not assume microsecond precision.
 - **Verification:** Confirmed by running the test once on Windows; flakiness mechanism confirmed by reading `Buffered()`.
+- **Remediation Status:** FIXED — the test now sets `r.lastPTS = 9 * clock` so `Buffered()` uses deterministic PTS deltas and never falls back to wall-clock timing. Verified: `go test -run TestMaxBytesCap ./internal/tsbuf` passes on Windows.
 
 ### [WIN-041] `go vet` reports unsafe pointer misuse in Win32 interop
 

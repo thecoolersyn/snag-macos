@@ -96,10 +96,14 @@ func TestDeleteFolderSaveFailureKeepsAssignments(t *testing.T) {
 	fid := f.ID
 	l.UpdateMany([]string{id}, Patch{Folder: &fid})
 
-	if err := os.Chmod(dir, 0o555); err != nil {
+	// Fail the save portably: a file cannot be written when its path is an
+	// existing directory. chmod-based permission failures are a no-op on
+	// Windows, so this exercises the same rollback path on every platform.
+	blocked := filepath.Join(dir, "blocked")
+	if err := os.Mkdir(blocked, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	defer os.Chmod(dir, 0o755)
+	l.foldersPath = blocked
 
 	if err := l.DeleteFolder(fid); err == nil {
 		t.Fatal("DeleteFolder succeeded even though folders.json could not be saved")
