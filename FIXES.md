@@ -99,7 +99,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FE-06 | LOW | FIXED-UNVERIFIED | 910f5c0 | Viewer merges overlapping cuts before estimating kept duration. Human: add two overlapping cuts and verify the estimate matches the exported duration. |
 | FE-07 | LOW | FIXED-UNVERIFIED | ff52f0e | Any cut now marks export as re-encoded in UI, matching backend canCopy. Human: add a cut outside the trim and confirm the UI no longer promises instant original quality. |
 | FFMPEG-03 | LOW | FIXED | 973eb07 | Merge names use the shared safeJobName sanitizer. Test: TestSafeJobName. |
-| FFMPEG-05 | LOW | PENDING | — | FFmpeg extraction leaves `.part` temp files behind on disk-full / copy error |
+| FFMPEG-05 | LOW | FIXED | ec2a855 | Extraction/move .part temps cleaned up via defer. Test: TestExtractLeavesNoPartFiles. |
 | FFMPEG-07 | LOW | PENDING | — | Shrink result that is not ≥10% smaller is discarded but the clip is still marked "shrunk" |
 | NET-02 | LOW | FIXED | 24a3a95 | Check NewRequestWithContext errors at all 8 call sites (updaters, fetchSum, ffmpeg download). Tests: TestFetchSumBadURL, TestFetchChecksumBadURL. |
 | CONC-08 | LOW | PENDING | — | macOS capture calls `cmd.Wait()` before all stdout reads are complete |

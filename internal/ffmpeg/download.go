@@ -224,6 +224,7 @@ func extract(zipPath, dest string, names ...string) error {
 			rc.Close()
 			return err
 		}
+		defer os.Remove(tmp) // cleaned up by the rename below on success
 		_, err = io.Copy(out, rc)
 		rc.Close()
 		out.Close()
@@ -280,6 +281,7 @@ func Move(from, to string) error {
 			in.Close()
 			return err
 		}
+		defer os.Remove(tmp)
 		_, err = io.Copy(out, in)
 		in.Close()
 		out.Close()

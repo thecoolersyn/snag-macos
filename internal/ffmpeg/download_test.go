@@ -1,10 +1,14 @@
 package ffmpeg
 
 import (
+	"archive/zip"
+	"bytes"
 	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -68,5 +72,39 @@ func TestDownloadRequiresChecksum(t *testing.T) {
 				t.Fatal("Download succeeded without a usable checksum")
 			}
 		})
+	}
+}
+
+func TestExtractLeavesNoPartFiles(t *testing.T) {
+	dir := t.TempDir()
+	zipPath := filepath.Join(dir, "tools.zip")
+	buf := new(bytes.Buffer)
+	zw := zip.NewWriter(buf)
+	w, err := zw.Create("ffmpeg-win64/bin/ffmpeg.exe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.Write([]byte("ffmpeg"))
+	w, err = zw.Create("ffmpeg-win64/bin/ffprobe.exe")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.Write([]byte("ffprobe"))
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(zipPath, buf.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(dir, "install")
+	if err := os.MkdirAll(dest, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := extract(zipPath, dest, "ffmpeg.exe", "ffprobe.exe"); err != nil {
+		t.Fatal(err)
+	}
+	parts, _ := filepath.Glob(filepath.Join(dest, "*.part"))
+	if len(parts) != 0 {
+		t.Fatalf("temporary files left behind: %q", parts)
 	}
 }
