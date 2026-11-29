@@ -111,7 +111,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | MAC-06 | LOW | PENDING | — | App Nap assertion is started before capture and is never ended when startup fails (`stop()` is dead code) |
 | WIN-11 | LOW | PENDING | — | Process-loopback handler violates COM refcount/lifetime rules |
 | PERF-01 | LOW | FIXED | c8390d4 | macOS self-usage from getrusage instead of ps fork. Bench: 4.10ms/46.7KB/94 allocs -> 559ns/0B/0 allocs; 1 fork/s eliminated. Tests: TestProcessUsageSelf, BenchmarkProcessUsage. |
-| PERF-02 | LOW | PENDING | — | Capture-to-buffer mux path allocates ~3.1x the frame bytes per video frame |
+| PERF-02 | LOW | FIXED | c5ea47d | Muxer caches PAT/PMT and reuses PES/output buffers; packets written in place. Bench: 65.3KB/3 allocs/15.3us -> 0B/0 allocs/4.46us. Test: BenchmarkMuxVideoFrame. |
 | PERF-03 | LOW | PENDING | — | Windows WASAPI capture polls on a 10 ms ticker (100 wakeups/s per audio source) |
 | FFMPEG-08 | LOW | PENDING | — | Canceling a queued job does not emit a state change |
 | B-BUILD-06 | LOW | PENDING | — | Local macOS builds silently enable self-update against the upstream repo, contradicting the docs |

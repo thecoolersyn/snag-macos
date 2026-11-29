@@ -21,7 +21,12 @@ type Muxer struct {
 	audioN    map[int]int
 	pat       []byte
 	pmt       []byte
+	header    []byte
+	pesBuf    []byte
+	outBuf    []byte
 }
+
+var zeroPacket [PacketSize]byte
 
 // New creates a muxer. videoType is the MPEG-TS stream type (0x1b H.264,
 // 0x24 HEVC); audio PIDs are AAC-LC (0x0f).
@@ -33,16 +38,16 @@ func New(videoPID int, videoType byte, audioPIDs ...int) *Muxer {
 	}
 	m.pat = patPacket(0x1000)
 	m.pmt = pmtPacket(videoPID, videoType, m.audioPIDs)
+	m.header = make([]byte, 0, 2*PacketSize)
+	m.header = append(m.header, m.pat...)
+	m.header = append(m.header, m.pmt...)
 	return m
 }
 
 // Header returns PAT/PMT packets. Emit these at the start of a stream and
 // periodically afterwards so a snapshot made at any point is self-contained.
 func (m *Muxer) Header() []byte {
-	out := make([]byte, 0, 2*PacketSize)
-	out = append(out, m.pat...)
-	out = append(out, m.pmt...)
-	return out
+	return m.header
 }
 
 // Video writes one access unit (Annex-B) with a 90 kHz PTS. keyframe sets the
@@ -50,15 +55,17 @@ func (m *Muxer) Header() []byte {
 // A PAT/PMT pair is inserted once every 60 frames (1 s at 60 fps).
 func (m *Muxer) Video(data []byte, pts int64, keyframe bool) []byte {
 	m.videoN++
-	var out []byte
+	out := m.outBuf[:0]
 	if m.videoN%60 == 1 {
 		// Header() is already a pair of complete TS packets. It must be appended
 		// verbatim, not fed through chunks() which would restamp it as video PES.
-		out = append(out, m.Header()...)
+		out = append(out, m.header...)
 	}
 	// Mark RAI on the first packet only; repeating it on every packet would
 	// make tsbuf open a new segment mid-frame.
-	return append(out, m.chunks(m.videoPID, m.pes(m.videoPID, 0xe0, data, pts), keyframe)...)
+	out = m.chunksInto(out, m.videoPID, m.pes(m.videoPID, 0xe0, data, pts), keyframe)
+	m.outBuf = out
+	return out
 }
 
 // Audio writes one or more ADTS frames with a 90 kHz PTS.
@@ -79,11 +86,14 @@ func (m *Muxer) Audio(pid int, data []byte, pts int64) []byte {
 	// Increment on every path: returning from the header branch before the
 	// increment made every audio frame carry PAT/PMT.
 	m.audioN[pid]++
+	out := m.outBuf[:0]
 	if (m.audioN[pid]-1)%30 == 0 {
 		// PAT/PMT at least twice a second keeps audio-only windows decodable.
-		return append(m.Header(), m.chunks(pid, m.pes(pid, byte(0xc0+idx), data, pts), false)...)
+		out = append(out, m.header...)
 	}
-	return m.chunks(pid, m.pes(pid, byte(0xc0+idx), data, pts), false)
+	out = m.chunksInto(out, pid, m.pes(pid, byte(0xc0+idx), data, pts), false)
+	m.outBuf = out
+	return out
 }
 
 func (m *Muxer) pes(pid int, streamID byte, payload []byte, pts int64) []byte {
@@ -92,12 +102,13 @@ func (m *Muxer) pes(pid int, streamID byte, payload []byte, pts int64) []byte {
 	if length > 0xffff {
 		length = 0xffff
 	}
-	pes := make([]byte, 0, 9+headerLen+len(payload))
+	pes := m.pesBuf[:0]
 	pes = append(pes, 0, 0, 1, streamID,
 		byte(length>>8), byte(length),
 		0x80, 0x80, byte(headerLen))
 	pes = append(pes, encodePTS(pts)...)
 	pes = append(pes, payload...)
+	m.pesBuf = pes
 	return pes
 }
 
@@ -114,15 +125,16 @@ func encodePTS(pts int64) []byte {
 
 // chunks splits a PES packet into TS packets with continuity counters and
 // adaptation-field stuffing. rai is set only on the first packet.
-func (m *Muxer) chunks(pid int, data []byte, rai bool) []byte {
-	out := make([]byte, 0, ((len(data)+183)/184)*PacketSize)
+func (m *Muxer) chunksInto(out []byte, pid int, data []byte, rai bool) []byte {
 	first := true
 	for len(data) > 0 || first {
 		n := min(len(data), 184)
 		if n == 0 {
 			break
 		}
-		p := make([]byte, PacketSize)
+		start := len(out)
+		out = append(out, zeroPacket[:]...)
+		p := out[start:]
 		p[0] = 0x47
 		p[1] = byte(pid>>8) & 0x1f
 		if first {
@@ -147,7 +159,6 @@ func (m *Muxer) chunks(pid int, data []byte, rai bool) []byte {
 		}
 		p[3] |= m.cc[pid] & 0x0f
 		m.cc[pid]++
-		out = append(out, p...)
 		data = data[n:]
 		first = false
 	}
