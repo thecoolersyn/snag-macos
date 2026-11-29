@@ -7,6 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import type { Clip, ExportOptions } from "@/lib/api";
 import { bytes, cn } from "@/lib/format";
+import { DISCORD_FREE_MB, DISCORD_NITRO_BASIC_MB, DISCORD_NITRO_MB, discordHint } from "@/lib/limits";
 import { trashLabel } from "@/lib/platform";
 
 export type Draft = Omit<ExportOptions, "clipId" | "start" | "end" | "tracks" | "preview" | "name" | "cuts">;
@@ -93,18 +94,18 @@ export function ExportPanel({
         </Field>
 
         {draft.format === "mp4" && (
-          <Field label="Size limit" hint={draft.targetMB === 20 ? "Discord free upload limit" : draft.targetMB === 50 ? "Discord Nitro Basic" : draft.targetMB === 1024 ? "Discord Nitro" : undefined}>
+          <Field label="Size limit" hint={discordHint(draft.targetMB)}>
             <Select
               className="w-full"
               value={String(draft.targetMB)}
               onChange={(v) => set({ targetMB: Number(v) })}
               options={[
                 { value: "0", label: "No limit" },
-                { value: "20", label: "20 MB" },
+                { value: String(DISCORD_FREE_MB), label: `${DISCORD_FREE_MB} MB` },
                 { value: "25", label: "25 MB" },
-                { value: "50", label: "50 MB" },
+                { value: String(DISCORD_NITRO_BASIC_MB), label: `${DISCORD_NITRO_BASIC_MB} MB` },
                 { value: "100", label: "100 MB" },
-                { value: "1024", label: "1 GB" },
+                { value: String(DISCORD_NITRO_MB), label: "1 GB" },
               ]}
             />
           </Field>

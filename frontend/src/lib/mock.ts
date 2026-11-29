@@ -1,4 +1,5 @@
 // fake backend for ?mock
+import { DISCORD_FREE_MB } from "@/lib/limits";
 import type { AppStatus, Bootstrap, Clip, Folder, Job, Settings } from "./api";
 
 const q = new URLSearchParams(typeof location !== "undefined" ? location.search : "");
@@ -281,7 +282,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     const j: Job = {
       id: Math.random().toString(36).slice(2),
       clipId: o.clipId,
-      label: o.preview ? "Preview" : "Fit 10 MB",
+      label: o.preview ? "Preview" : `Fit ${DISCORD_FREE_MB} MB`,
       kind: o.preview ? "preview" : "export",
       status: "running",
       progress: 0,
