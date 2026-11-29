@@ -57,11 +57,13 @@ export const useStore = create<State>((set, get) => ({
   },
   dismiss: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
   setSettings: async (s) => {
+    const prev = get().settings;
     set({ settings: s });
     try {
       const saved = await api.saveSettings(s);
       set({ settings: saved });
     } catch (e) {
+      set({ settings: prev });
       get().toast("error", String(e));
     }
   },
