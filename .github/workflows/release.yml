@@ -36,11 +36,11 @@ jobs:
         run: |
           Get-FileHash bin/Snag.exe, bin/SnagSetup.exe -Algorithm SHA256 |
             ForEach-Object { "{0}  {1}" -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) } |
-            Set-Content -Encoding ascii bin/checksums.txt
-          Get-Content bin/checksums.txt
+            Set-Content -Encoding ascii bin/checksums-windows.txt
+          Get-Content bin/checksums-windows.txt
 
       - name: Publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create $env:GITHUB_REF_NAME bin/SnagSetup.exe bin/Snag.exe bin/checksums.txt --title "Snag $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes
+        run: gh release create $env:GITHUB_REF_NAME bin/SnagSetup.exe bin/Snag.exe bin/checksums-windows.txt --title "Snag $($env:GITHUB_REF_NAME.TrimStart('v'))" --generate-notes

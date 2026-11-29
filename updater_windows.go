@@ -49,10 +49,10 @@ func (c *Core) fetchAndApply() (string, error) {
 
 	var exeAsset, sums *ghAsset
 	for i, a := range rel.Assets {
-		switch strings.ToLower(a.Name) {
-		case "snag.exe":
+		switch {
+		case strings.EqualFold(a.Name, "snag.exe"):
 			exeAsset = &rel.Assets[i]
-		case "checksums.txt":
+		case checksumAssetName(a.Name, false):
 			sums = &rel.Assets[i]
 		}
 	}

@@ -185,6 +185,6 @@ if [[ "$ARCHS" == "arm64" ]]; then
   DMG="$BUILD_DIR/Snag-${VERSION}-arm64.dmg"
 fi
 hdiutil create -volname "Snag" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
-shasum -a 256 "$DMG" > "$BUILD_DIR/checksums.txt"
+shasum -a 256 "$DMG" > "$BUILD_DIR/checksums-macos.txt"
 echo "done: $DMG"
-cat "$BUILD_DIR/checksums.txt"
+cat "$BUILD_DIR/checksums-macos.txt"

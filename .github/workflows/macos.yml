@@ -51,10 +51,10 @@ jobs:
           name: snag-macos
           path: |
             bin/macos/*.dmg
-            bin/macos/checksums.txt
+            bin/macos/checksums-macos.txt
 
       - name: Attach to GitHub release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$GITHUB_REF_NAME" bin/macos/*.dmg bin/macos/checksums.txt --clobber
+        run: gh release upload "$GITHUB_REF_NAME" bin/macos/*.dmg bin/macos/checksums-macos.txt --clobber

@@ -174,6 +174,16 @@ func (c *Core) checkUpdate(manual bool) error {
 	return nil
 }
 
+// Releases now carry per-platform checksum files; the old shared name is kept
+// as a fallback for releases published before the split.
+func checksumAssetName(name string, mac bool) bool {
+	n := strings.ToLower(name)
+	if mac {
+		return n == "checksums-macos.txt" || n == "checksums.txt"
+	}
+	return n == "checksums-windows.txt" || n == "checksums.txt"
+}
+
 func fetchSum(ctx context.Context, client *http.Client, url, name string) string {
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {

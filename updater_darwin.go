@@ -66,7 +66,7 @@ func (c *Core) fetchAndApply() (string, error) {
 	for i, a := range rel.Assets {
 		name := strings.ToLower(a.Name)
 		switch {
-		case name == "checksums.txt":
+		case checksumAssetName(a.Name, true):
 			sums = &rel.Assets[i]
 		case strings.HasSuffix(name, ".dmg") && strings.Contains(name, "universal"):
 			asset = &rel.Assets[i]

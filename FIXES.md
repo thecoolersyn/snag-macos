@@ -38,7 +38,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-FE-09 | MEDIUM | FIXED-UNVERIFIED | 5624a92 | Optimistic settings change is rolled back on backend error. Human: make settings file unwritable, toggle a setting, confirm UI reverts after the error toast. |
 | B-FE-10 | MEDIUM | FIXED-UNVERIFIED | 18b5fb8 | Viewer mix reconciled from clip.tracks; setTrack upserts by index. Human: open a clip whose tracks arrive via a late refresh and toggle mute/volume, checking ExportOptions. |
 | B-LIB-06 | MEDIUM | FIXED | 18e00ff | Sync temp file before rename and parent dir after (Windows skips dir sync). Test: TestWriteFileAtomicSyncsFileAndDir. |
-| BUILD-03 | MEDIUM | PENDING | — | Both release workflows upload an asset named checksums.txt to the same GitHub release, so one platform's hashes are lost |
+| BUILD-03 | MEDIUM | FIXED-UNVERIFIED | 6b2f591 | Distinct checksum asset names per platform; updaters accept new + legacy names. Verified YAML/bash/tests here; human: confirm a tagged release contains both files with correct hashes. |
 | BUILD-04 | MEDIUM | PENDING | — | macOS checksums.txt stores a build-path prefix instead of the asset basename, breaking updater verification and shasum -c |
 | BUILD-05 | MEDIUM | PENDING | — | macOS release upload races release creation in the Windows release workflow |
 | EDGE-07 | MEDIUM | PENDING | — | Corrupted settings.json silently resets every preference and is overwritten on the next save |
