@@ -140,3 +140,21 @@ func TestUploadRefusesCrossOriginRedirect(t *testing.T) {
 		t.Fatalf("API key leaked to redirect target: %q", leaked)
 	}
 }
+
+func TestParseSXCURejectsUnsafeRequestURL(t *testing.T) {
+	cases := map[string]bool{
+		"https://uploads.example/up":   false,
+		"http://uploads.example/up":    true,
+		"http://127.0.0.1:8080/up":     true,
+		"https://10.0.0.5/up":          true,
+		"https://169.254.169.254/meta": true,
+		"https://localhost/up":         true,
+		"https://evil.localhost/up":    true,
+	}
+	for raw, wantErr := range cases {
+		_, err := ParseSXCU([]byte(`{"Name":"u","RequestURL":"` + raw + `","Body":"Binary"}`))
+		if (err != nil) != wantErr {
+			t.Errorf("ParseSXCU(%q) err = %v, want error: %v", raw, err, wantErr)
+		}
+	}
+}

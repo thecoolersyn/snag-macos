@@ -11,6 +11,7 @@ import (
 	"io"
 	"math/rand/v2"
 	"mime/multipart"
+	"net"
 	"net/http"
 	"net/textproto"
 	"net/url"
@@ -114,6 +115,9 @@ func ParseSXCU(b []byte) (SXCU, error) {
 	}
 	if strings.TrimSpace(u.RequestURL) == "" {
 		return SXCU{}, errors.New("this uploader has no RequestURL")
+	}
+	if err := validateRequestURL(u.RequestURL); err != nil {
+		return SXCU{}, err
 	}
 	if u.Name == "" {
 		if pu, err := url.Parse(u.RequestURL); err == nil && pu.Host != "" {
@@ -461,6 +465,29 @@ func sortedKeys(m map[string]string) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+// validateRequestURL keeps imported .sxcu files from turning the uploader into
+// a client-side SSRF tool against loopback, private or link-local services.
+func validateRequestURL(raw string) error {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return fmt.Errorf("bad RequestURL: %w", err)
+	}
+	if u.Scheme != "https" {
+		return errors.New("uploader RequestURL must use https")
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return errors.New("uploader RequestURL must not target localhost")
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
+			ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
+			return errors.New("uploader RequestURL must not target a local or private address")
+		}
+	}
+	return nil
 }
 
 func sameOrigin(a, b *url.URL) bool {
