@@ -56,6 +56,10 @@ func SaveClip(p SaveParams) (SaveResult, lastSave, error) {
 	}
 	defer p.Saving.Store(false)
 
+	// Recent() is only populated after a Current() sample. On macOS the only
+	// periodic Current() callers are gated behind unrelated features, so sample
+	// here to name clips after the foreground app instead of always "Desktop".
+	gamedetect.Current()
 	game := gamedetect.Recent(2 * time.Minute).Name
 	if game == "" {
 		game = "Desktop"

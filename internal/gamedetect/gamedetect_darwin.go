@@ -43,6 +43,13 @@ func Current() Info {
 	return info
 }
 
+// Forget clears the cached foreground app (used by tests to isolate cases).
+func Forget() {
+	mu.Lock()
+	recent, seenAt = Info{}, time.Time{}
+	mu.Unlock()
+}
+
 // Recent keeps the last foreground app for a short grace period, so saving
 // after alt-tabbing still names the clip after the game.
 func Recent(window time.Duration) Info {
