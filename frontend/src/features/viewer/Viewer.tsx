@@ -179,7 +179,8 @@ export function Viewer({ id }: { id: string }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Let focused controls keep their native keyboard behavior (Space/Enter).
-      if ((e.target as HTMLElement).closest("input, textarea, select, button, a, [role=button], [role=slider], [contenteditable=true]")) return;
+      if ((e.target as HTMLElement).closest("input, textarea, select, button, a, [role=button], [role=slider], [role=dialog], [contenteditable=true]")) return;
+      if (document.querySelector('[role="dialog"]')) return;
       const step = 1 / fps;
       switch (e.key) {
         case " ":
