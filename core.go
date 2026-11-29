@@ -503,6 +503,14 @@ func (c *Core) shutdown() {
 		slog.Warn("shutdown: a save was still running after 3s")
 	}
 	c.lib.Close()
+	c.jobs.Close()
+	if c.media != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		if err := c.media.Shutdown(ctx); err != nil {
+			slog.Warn("shutdown: media server did not stop cleanly", "error", err)
+		}
+		cancel()
+	}
 	c.cancel()
 	c.rec.Stop()
 	time.Sleep(200 * time.Millisecond)

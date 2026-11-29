@@ -1,6 +1,7 @@
 package mediaserver
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/hex"
@@ -17,6 +18,7 @@ type Resolver func(kind, id string) (string, bool)
 type Server struct {
 	Base  string
 	token string
+	srv   *http.Server
 }
 
 func Start(resolve Resolver) (*Server, error) {
@@ -53,8 +55,17 @@ func Start(resolve Resolver) (*Server, error) {
 		http.ServeFile(w, r, path)
 	})
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	s.srv = srv
 	go srv.Serve(ln)
 	return s, nil
+}
+
+// Shutdown closes the listener and lets in-flight media requests finish.
+func (s *Server) Shutdown(ctx context.Context) error {
+	if s == nil || s.srv == nil {
+		return nil
+	}
+	return s.srv.Shutdown(ctx)
 }
 
 // originAllowed blocks cross-origin reads and DNS-rebinding style requests.

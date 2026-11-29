@@ -378,6 +378,13 @@ func (r *Recorder) attempt(parent context.Context, spec captureSpec, s config.Se
 	var warnings []string
 	add := func(title string, opener func(out func([]byte)) (*wasapi.Capture, error)) error {
 		src := &source{title: title, ch: make(chan []byte, 400)}
+		// Create the pipe first: opening WASAPI starts a dedicated capture thread,
+		// and a later pipe failure would otherwise leave that thread running
+		// until the whole attempt context is cancelled.
+		p, err := winapi.NewPipe(fmt.Sprintf("snag-%d-%d-%s", os.Getpid(), n, strings.ToLower(title)))
+		if err != nil {
+			return fmt.Errorf("%s audio pipe failed: %w", title, err)
+		}
 		c, err := opener(func(b []byte) {
 			if title == "Mic" && loud(b, src) {
 				r.micActive.Store(time.Now().UnixNano())
@@ -388,11 +395,8 @@ func (r *Recorder) attempt(parent context.Context, spec captureSpec, s config.Se
 			}
 		})
 		if err != nil {
+			p.Close()
 			return err
-		}
-		p, err := winapi.NewPipe(fmt.Sprintf("snag-%d-%d-%s", os.Getpid(), n, strings.ToLower(title)))
-		if err != nil {
-			return fmt.Errorf("%s audio pipe failed: %w", title, err)
 		}
 		src.cap, src.pipe = c, p
 		sources = append(sources, src)

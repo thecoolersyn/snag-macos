@@ -94,8 +94,10 @@ type Manager struct {
 	jobs    []*Job
 	queue   chan *Job
 	taskQ   chan taskRequest
-	taskSem chan struct{}
-	last    time.Time
+	taskSem  chan struct{}
+	last     time.Time
+	stop     chan struct{}
+	stopOnce sync.Once
 }
 
 // taskRequest is consumed by the task dispatcher, which owns semaphore
@@ -109,10 +111,28 @@ type taskRequest struct {
 
 func New(d Deps) *Manager {
 	purgePreviews(d.TmpDir)
-	m := &Manager{d: d, queue: make(chan *Job, 256), taskQ: make(chan taskRequest, 256), taskSem: make(chan struct{}, 8)}
+	m := &Manager{d: d, queue: make(chan *Job, 256), taskQ: make(chan taskRequest, 256), taskSem: make(chan struct{}, 8), stop: make(chan struct{})}
 	go m.worker()
 	go m.taskDispatcher()
+	// Cleanup must keep running in long-lived sessions, not only at startup.
+	go func() {
+		t := time.NewTicker(time.Hour)
+		defer t.Stop()
+		for {
+			select {
+			case <-t.C:
+				purgePreviews(d.TmpDir)
+			case <-m.stop:
+				return
+			}
+		}
+	}()
 	return m
+}
+
+// Close stops the periodic preview cleanup. It is safe to call more than once.
+func (m *Manager) Close() {
+	m.stopOnce.Do(func() { close(m.stop) })
 }
 
 // Preview files are written to TmpDir and never referenced by the library.

@@ -71,6 +71,9 @@ type Library struct {
 	saveErr     error
 	writeFn     func(string, []byte) error
 	busy        func() bool
+	stopMu      sync.Mutex
+	closed      bool
+	workDone    chan struct{}
 }
 
 func Open(dataDir string, tools func() ffmpeg.Tools, onChange func()) *Library {
@@ -82,6 +85,7 @@ func Open(dataDir string, tools func() ffmpeg.Tools, onChange func()) *Library {
 		tools:       tools,
 		onChange:    onChange,
 		work:        make(chan string, 4096),
+		workDone:    make(chan struct{}),
 		writeFn:     config.WriteFileAtomic,
 	}
 	if b, err := os.ReadFile(l.path); err == nil {
@@ -189,8 +193,16 @@ func (l *Library) persist() {
 	l.mu.Unlock()
 }
 
-// Close stops pending debounces and writes the index synchronously.
+// Close stops the background worker, pending debounces and writes the index
+// synchronously. It is safe to call more than once.
 func (l *Library) Close() {
+	l.stopMu.Lock()
+	if !l.closed {
+		l.closed = true
+		close(l.work)
+	}
+	l.stopMu.Unlock()
+	<-l.workDone
 	l.mu.Lock()
 	if l.saveT != nil {
 		l.saveT.Stop()
@@ -285,6 +297,11 @@ func (l *Library) probe(c *Clip) {
 }
 
 func (l *Library) enqueue(id string) {
+	l.stopMu.Lock()
+	defer l.stopMu.Unlock()
+	if l.closed {
+		return
+	}
 	select {
 	case l.work <- id:
 	default:
@@ -293,6 +310,7 @@ func (l *Library) enqueue(id string) {
 
 // one at a time, a rescan of 500 clips shouldn't peg the cpu
 func (l *Library) worker() {
+	defer close(l.workDone)
 	for id := range l.work {
 		c, ok := l.Get(id)
 		if !ok {

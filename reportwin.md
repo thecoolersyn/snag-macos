@@ -309,6 +309,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Add `Shutdown(ctx)` calling `srv.Shutdown` and invoke it from `core.shutdown`; keep the `ReadHeaderTimeout` already set.
 - **Windows Considerations:** Loopback-only binding and constant-time token comparison are correct; preserve them when adding shutdown.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - `Server` retains the `http.Server` and exposes `Shutdown(ctx)`; `core.shutdown` calls it with a 2-second timeout. Verified: new `TestShutdownClosesListener` confirms the listener stops accepting connections and a second call is harmless.
 
 ### [WIN-020] WASAPI capture is leaked when named-pipe creation fails
 
@@ -325,6 +326,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Create the pipe first, or `defer cap.Stop()` immediately after `Open` and disarm it once the source is fully wired.
 - **Windows Considerations:** COM initialization is per-thread (`CoInitializeEx` with `COINIT_APARTMENTTHREADED`); leaked threads keep COM apartments alive.
 - **Verification:** Confirmed by source inspection; fault injection not performed.
+- **Remediation Status:** FIXED - the named pipe is now created before `wasapi.Open`; if opening the capture fails, the pipe is closed and no capture thread is left running. Verified: `go build`/`go vet`/`go test` pass for all non-installer packages on Windows; pipe-failure fault injection is not available headless.
 
 ### [WIN-023] TS ring disk writer has no shutdown path
 
@@ -357,6 +359,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Give the worker a context and wait for it in `Close`, mirroring the recorder's `saveWG` pattern.
 - **Windows Considerations:** Worker currently serializes thumbnail/sprite FFmpeg jobs; ensure cancellation aborts an in-progress 2-minute FFmpeg call via its context.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - `Library.Close` now closes the work channel (guarded so `enqueue` cannot send after close) and waits on `workDone`; it remains idempotent. Verified: new `TestCloseStopsWorkerAndIsIdempotent` passes.
 
 ---
 
@@ -393,6 +396,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Run the purge from the existing 3-minute `shrinkLoop` ticker (guarded by `applyMu`-free state) or add a dedicated hourly ticker.
 - **Windows Considerations:** Preview files live under `%LOCALAPPDATA%\Snag`; no special Windows API needed.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - `New()` now starts an hourly ticker that calls `purgePreviews` for the lifetime of the process; `Manager.Close()` stops the ticker and is idempotent (called from `core.shutdown`). Verified: new `TestManagerCloseIsIdempotent` and existing `TestPurgePreviews` pass.
 
 ### [WIN-031] Storage budget prune permanently deletes old clips
 
