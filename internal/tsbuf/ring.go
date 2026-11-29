@@ -164,10 +164,26 @@ func (r *Ring) Feed(rd io.Reader) error {
 		}
 		pkt[0] = b
 		if _, err := io.ReadFull(br, pkt[1:]); err != nil {
+			r.diskWG.Wait()
 			return err
 		}
-		if next, err := br.Peek(1); err == nil && next[0] != 0x47 {
-			continue
+		for {
+			next, err := br.Peek(1)
+			if err != nil || next[0] == 0x47 {
+				break
+			}
+			// A stray 0x47 in payload is not a packet start. Slide the window
+			// forward one byte instead of discarding 188 bytes of real data.
+			copy(pkt, pkt[1:])
+			b, err := br.ReadByte()
+			if err != nil {
+				r.diskWG.Wait()
+				return err
+			}
+			pkt[PacketSize-1] = b
+			if pkt[0] != 0x47 {
+				break // restart the outer search at the next byte
+			}
 		}
 		r.packet(pkt)
 	}

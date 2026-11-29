@@ -94,7 +94,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | LIB-07 | LOW | FIXED | 32f28f0 | Media server rejects foreign Host/Origin and drops wildcard CORS. Test: TestOriginAllowed. |
 | NET-06 | LOW | FIXED | 1289a81 | Diagnostics redact bundle path to ~/... or basename. Test: TestRedactPath. |
 | B-LIB-08 | LOW | FIXED | 857d88f | dropFiles globs all waveform caches, not just tracks 0-3. Test: TestDropFilesRemovesAllWaveformCaches. |
-| B-REC-06 | LOW | PENDING | — | Feed discards 188 bytes on a false sync byte, silently dropping real TS packets |
+| B-REC-06 | LOW | FIXED | 2493ff7 | Feed slides past false sync bytes instead of discarding 188 bytes. Test: TestFeedRecoversFromFalseSyncByte. |
 | EDGE-08 | LOW | PENDING | — | No version migration for settings written by older builds; unknown keys are dropped on next save |
 | FE-06 | LOW | PENDING | — | Overlapping cuts are double-counted in the editor's "kept" length / size estimate |
 | FE-07 | LOW | PENDING | — | UI "instant, original quality" claim disagrees with backend when cuts lie outside the trim range |

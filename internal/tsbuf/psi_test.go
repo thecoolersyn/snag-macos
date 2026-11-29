@@ -5,6 +5,8 @@ import (
 	"io"
 	"testing"
 	"time"
+
+	"snag/internal/tsmux"
 )
 
 func TestMalformedPSIPointerField(t *testing.T) {
@@ -41,5 +43,23 @@ func TestMalformedPSIPointerField(t *testing.T) {
 	r := NewRing(8 * time.Second)
 	if err := r.Feed(bytes.NewReader(ts.Bytes())); err != nil && err != io.EOF {
 		t.Fatal(err)
+	}
+}
+
+func TestFeedRecoversFromFalseSyncByte(t *testing.T) {
+	m := tsmux.New(0x1001, 0x1b)
+	header := m.Header()
+	if len(header) != 2*PacketSize {
+		t.Fatalf("header has %d bytes", len(header))
+	}
+	// A stray 0x47 immediately before a real PAT packet used to make Feed
+	// discard the whole 188-byte window, losing the real packet.
+	stream := append([]byte{0x47}, header...)
+	r := NewRing(time.Second)
+	if err := r.Feed(bytes.NewReader(stream)); err != nil && err != io.EOF {
+		t.Fatal(err)
+	}
+	if len(r.pat) != PacketSize {
+		t.Fatalf("PAT was lost after a false sync byte: pat=%d bytes", len(r.pat))
 	}
 }
