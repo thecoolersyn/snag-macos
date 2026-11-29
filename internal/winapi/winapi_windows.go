@@ -25,6 +25,7 @@ var (
 	procGetWindowRect            = user32.NewProc("GetWindowRect")
 	procMonitorFromWindow        = user32.NewProc("MonitorFromWindow")
 	procGetMonitorInfoW          = user32.NewProc("GetMonitorInfoW")
+	procGetWindowLongW           = user32.NewProc("GetWindowLongW")
 	procEnumDisplayMonitors      = user32.NewProc("EnumDisplayMonitors")
 	procGetWindowTextW           = user32.NewProc("GetWindowTextW")
 	procGetClassNameW            = user32.NewProc("GetClassNameW")
@@ -142,10 +143,20 @@ func Foreground() (ForegroundInfo, error) {
 		mi := monitorInfo{cbSize: uint32(unsafe.Sizeof(monitorInfo{}))}
 		if r, _, _ := procGetMonitorInfoW.Call(mon, uintptr(unsafe.Pointer(&mi))); r != 0 {
 			m := mi.rcMonitor
-			info.Fullscreen = wr.Left <= m.Left && wr.Top <= m.Top && wr.Right >= m.Right && wr.Bottom >= m.Bottom
+			covers := wr.Left <= m.Left && wr.Top <= m.Top && wr.Right >= m.Right && wr.Bottom >= m.Bottom
+			style, _, _ := procGetWindowLongW.Call(hwnd, uintptr(0xFFFFFFF0)) // GWL_STYLE (-16)
+			// A maximized window with a title bar covers a monitor too; real
+			// exclusive/borderless fullscreen has no caption.
+			info.Fullscreen = covers && fullscreenStyle(uint32(style))
 		}
 	}
 	return info, nil
+}
+
+// fullscreenStyle rejects WS_CAPTION windows (maximized apps, browsers).
+func fullscreenStyle(style uint32) bool {
+	const wsCaption = 0x00C00000
+	return style&wsCaption == 0
 }
 
 type Monitor struct {
