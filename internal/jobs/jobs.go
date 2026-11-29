@@ -275,7 +275,7 @@ func (m *Manager) enqueue(j *Job) Job {
 
 func (m *Manager) Cancel(id string) {
 	m.mu.Lock()
-	defer m.mu.Unlock()
+	changed := false
 	for _, j := range m.jobs {
 		if j.ID == id {
 			if j.cancel != nil {
@@ -283,8 +283,13 @@ func (m *Manager) Cancel(id string) {
 			}
 			if j.Status == "queued" {
 				j.Status = "canceled"
+				changed = true
 			}
 		}
+	}
+	m.mu.Unlock()
+	if changed {
+		m.emit(true)
 	}
 }
 

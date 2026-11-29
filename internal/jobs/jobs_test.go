@@ -123,3 +123,28 @@ func TestPurgePreviews(t *testing.T) {
 		t.Fatal("recent preview was removed")
 	}
 }
+
+func TestCancelQueuedJobEmitsChange(t *testing.T) {
+	m := New(Deps{})
+	changes := make(chan []Job, 4)
+	m.d.OnChange = func(list []Job) { changes <- list }
+	m.mu.Lock()
+	m.jobs = append(m.jobs, &Job{ID: "queued-job", Status: "queued"})
+	m.mu.Unlock()
+
+	m.Cancel("queued-job")
+	select {
+	case list := <-changes:
+		found := false
+		for _, j := range list {
+			if j.ID == "queued-job" && j.Status == "canceled" {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatal("change event did not report the canceled job")
+		}
+	case <-time.After(time.Second):
+		t.Fatal("Cancel did not emit a state change")
+	}
+}

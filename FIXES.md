@@ -113,7 +113,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | PERF-01 | LOW | FIXED | c8390d4 | macOS self-usage from getrusage instead of ps fork. Bench: 4.10ms/46.7KB/94 allocs -> 559ns/0B/0 allocs; 1 fork/s eliminated. Tests: TestProcessUsageSelf, BenchmarkProcessUsage. |
 | PERF-02 | LOW | FIXED | c5ea47d | Muxer caches PAT/PMT and reuses PES/output buffers; packets written in place. Bench: 65.3KB/3 allocs/15.3us -> 0B/0 allocs/4.46us. Test: BenchmarkMuxVideoFrame. |
 | PERF-03 | LOW | FIXED-UNVERIFIED | a7252f4 | WASAPI poll interval 10ms -> 50ms (100 -> 20 wakeups/s). Human: on Windows, verify audio continuity and sync during capture after the change. |
-| FFMPEG-08 | LOW | PENDING | — | Canceling a queued job does not emit a state change |
+| FFMPEG-08 | LOW | FIXED | 160ae62 | Canceling a queued job emits jobs:changed. Test: TestCancelQueuedJobEmitsChange. |
 | B-BUILD-06 | LOW | PENDING | — | Local macOS builds silently enable self-update against the upstream repo, contradicting the docs |
 | BUILD-09 | LOW | PENDING | — | Windows release/CI builds mutate tracked manifests (npm install, go mod tidy) instead of locked installs |
 | BUILD-13 | LOW | PENDING | — | macOS and Windows stamp different version string formats from the same tag |
