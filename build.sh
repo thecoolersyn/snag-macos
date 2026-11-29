@@ -87,6 +87,9 @@ chmod +x "$STAGE/Contents/MacOS/Snag" "$STAGE/Contents/MacOS/SnagCapture"
 
 echo "==> bundle resources"
 cp build/darwin/Info.plist "$STAGE/Contents/Info.plist"
+# Stamp the bundle with the release version (tags arrive as vX.Y.Z).
+plutil -replace CFBundleShortVersionString -string "${VERSION#v}" "$STAGE/Contents/Info.plist"
+plutil -replace CFBundleVersion -string "${VERSION#v}" "$STAGE/Contents/Info.plist"
 cp build/darwin/Snag.icns "$STAGE/Contents/Resources/Snag.icns"
 # FFmpeg is a lazy dependency: only save/export/jobs use it. By default we
 # bundle pinned, checksum-verified static builds from eugeneware/ffmpeg-static
