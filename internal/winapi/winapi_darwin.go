@@ -339,5 +339,5 @@ func CreateShortcut(_, _, _, _ string) error { return errors.New("not supported 
 func RunAfterExit(command string) error {
 	// Run after this process exits, without shell quoting surprises.
 	script := fmt.Sprintf("while kill -0 %d 2>/dev/null; do sleep 0.1; done; %s", os.Getpid(), command)
-	return exec.Command("sh", "-c", script).Start()
+	return helper.StartDetached(exec.Command("sh", "-c", script))
 }

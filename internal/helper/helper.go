@@ -264,7 +264,17 @@ func Popup(title, sub string, progress float64, seconds float64) error {
 	}
 	cmd := exec.Command(bin, args...)
 	cmd.Stderr = io.Discard
-	return cmd.Start()
+	return StartDetached(cmd)
+}
+
+// StartDetached starts a process that outlives the current call and reaps it
+// in a goroutine, so short-lived helpers do not accumulate as zombies.
+func StartDetached(cmd *exec.Cmd) error {
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go cmd.Wait()
+	return nil
 }
 
 func Request(ctx context.Context, what string) error {

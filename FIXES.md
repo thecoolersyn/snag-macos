@@ -64,7 +64,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | CONC-06 | MEDIUM | FIXED-UNVERIFIED | b504bc7 | applySettings serialized by Core.applyMu. Human: change several settings rapidly and confirm no overlapping restarts/probes or duplicate hotkeys. |
 | CONC-07 | MEDIUM | FIXED-UNVERIFIED | 3b58074 | Audio pipe cleanup drains Accept goroutines and avoids starting capture after cancellation. Human: repeatedly start/stop capture on Windows during device startup and check for hangs or orphan WASAPI threads. |
 | WIN-06 | MEDIUM | FIXED-UNVERIFIED | a1ee596 | Async WAV buffers rotate through 8 mutex-protected slots. Human: trigger rapid overlapping save sounds on Windows and confirm no corruption or crash. |
-| B-MAC-06 | MEDIUM | PENDING | — | Fire-and-forget `cmd.Start()` calls leave zombie helper processes |
+| B-MAC-06 | MEDIUM | FIXED | 2e7c8b9 | Fire-and-forget macOS helper processes are reaped via StartDetached. Test: TestStartDetachedReapsChild. |
 | EDGE-09 | MEDIUM | PENDING | — | Unplugging an external display silently switches capture to the wrong screen |
 | EDGE-10 | MEDIUM | PENDING | — | macOS capture stops permanently after 4 startup failures, while Windows endlessly recovers from GPU pipeline resets |
 | FFMPEG-02 | MEDIUM | PENDING | — | `hevc_videotoolbox` shrink encoder is unreachable — never present in the availability set used to gate tries |
