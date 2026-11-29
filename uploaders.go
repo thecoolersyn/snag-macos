@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sort"
@@ -46,14 +47,13 @@ func (c *Core) listUploaders() []UploaderInfo {
 }
 
 func hostOf(raw string) string {
-	s := raw
-	if i := strings.Index(s, "://"); i >= 0 {
-		s = s[i+3:]
+	// url.Parse drops userinfo, so credentials in the template cannot leak
+	// into the uploader list.
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
 	}
-	if i := strings.IndexAny(s, "/?{"); i >= 0 {
-		s = s[:i]
-	}
-	return s
+	return u.Host
 }
 
 // keep our own copy, people delete the original

@@ -128,6 +128,6 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | NET-07 | INFO | PENDING | — | README "What goes online" omits the voice keyword-spotter downloads |
 | ADD-01 | HIGH | FIXED | 6601201 | Snapshot jobs under m.mu in SubmitTask/enqueue/List/OnDone; no cancel leaked. Test: TestSubmitSnapshotsRaceFree (-race). |
 | ADD-02 | HIGH | FIXED | 79e76fb | Active segment rolls over at budget/maxDur so trim enforces caps. Test: TestActiveSegmentHonorsByteCap. |
-| ADD-03 | LOW | PENDING | — | `hostOf()` leaks URL userinfo credentials in uploader list |
+| ADD-03 | LOW | FIXED | 6a17ea4 | hostOf uses url.Parse and drops userinfo. Test: TestHostOfDropsUserinfo. |
 
 Statuses: FIXED, FIXED-UNVERIFIED, INVALID, BLOCKED, SKIPPED, N/A (INFO observation), PENDING.
