@@ -119,7 +119,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | BUILD-13 | LOW | FIXED | 1368066 | macOS strips leading v from SNAG_VERSION, matching Windows. Verified bash -n; human: compare version strings from one tag on both OSes. |
 | BUILD-15 | LOW | FIXED-UNVERIFIED | 4efe81c | Font license texts copied into macOS Resources and Windows payload; README corrected. Human: inspect built DMG/installer for both license files. |
 | BUILD-16 | LOW | FIXED | d6ce8ce | Plain go build links at macOS 13.0 via cgo LDFLAGS. Verified linker target; SDK-26 objects still warn. |
-| BUILD-17 | LOW | PENDING | — | Windows CI never tests the root package or Windows-only installer code |
+| BUILD-17 | LOW | FIXED | 122bca0 | Windows CI runs go test ./... (root + installer included). Verified YAML parse; human: confirm the CI job passes on Windows. |
 | B-FFMPEG-07 | LOW | PENDING | — | Discord size-limit numbers are inconsistent across code, UI, mock and docs; no single constant exists |
 | WIN-12 | LOW | PENDING | — | Windows 10 advertises Windows 11-only per-process audio toggle |
 | PERF-04 | INFO | PENDING | — | Replay buffer has no byte cap by default; segment capacity is inherited upward and never shrinks |
