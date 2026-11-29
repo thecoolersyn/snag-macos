@@ -53,6 +53,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Have the Windows `Probe()` delegate to `ffmpeg.ProbeEncoders`/`DetectFeatures`, or remove the redundant capability method from the interface if `core.go` is the canonical source.
 - **Windows Considerations:** Windows encoder availability is driver-dependent (NVENC/AMF/QSV), so returning an empty list is especially misleading here.
 - **Verification:** Confirmed by source inspection; no runtime test needed.
+- **Remediation Status:** FIXED - the Windows `captureImpl.Probe()` now locates FFmpeg and delegates to `ffmpeg.ProbeEncoders`, returning mapped `platform.Encoder` values instead of an empty list. Verified: `go build`, `go vet` and the full non-installer test suite pass on Windows.
 
 ### [WIN-018] Directory fsync is deliberately skipped on Windows
 
@@ -69,6 +70,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Accept and document, or use a Windows-specific durability primitive (e.g. `FlushFileBuffers` on a handle opened with `FILE_FLAG_BACKUP_SEMANTICS`) if crash-consistency is required.
 - **Windows Considerations:** This is the correct conservative choice for ordinary Go on Windows; do not attempt `os.Open(dir).Sync()` naively.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - added `winapi.SyncDirectory` (CreateFileW with `FILE_FLAG_BACKUP_SEMANTICS`, `GENERIC_READ|GENERIC_WRITE`, FlushFileBuffers) and routed `config.dirSync` through `platform.Current().SyncDir`, so Windows atomic settings writes are now flushed rather than skipped. Verified: new `TestSyncDirectoryOnWindows` and the full non-installer test suite pass on Windows.
 
 ### [WIN-019] Smart Mode and encoder selection still use direct GOOS branches
 
@@ -85,6 +87,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Express these as `platform.Current().Features()` flags/capabilities so shared code never branches on GOOS.
 - **Windows Considerations:** Windows is currently the only platform where Smart Mode and runtime FFmpeg download are meaningful; a capability flag would make that explicit.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - shared code now consults `platform.Current().Features()` flags (`SmartMode`, `RuntimeToolsDownload`, `PreferPlatformEncoders`, `HardwareQualityBoost`, `OnboardCodecProbe`) instead of `runtime.GOOS`; all three root-file GOOS branches and the config bitrate branch were replaced. Verified: `go build`, `go vet` and the full non-installer test suite pass on Windows; the encoder-list test was updated to assert the feature contract.
 
 ### [WIN-026] Job export names do not sanitize Windows reserved device names
 

@@ -8,11 +8,12 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"snag/internal/platform"
 )
 
 type Hotkeys struct {
@@ -275,7 +276,7 @@ func (s Settings) BitrateKbps(w, h int) int {
 	if s.Codec == "hevc" {
 		br *= 0.7
 	}
-	if runtime.GOOS == "darwin" && s.Quality == "ultra" {
+	if platform.Current().Features().HardwareQualityBoost && s.Quality == "ultra" {
 		// Hardware VT encoding is cheap; spend the budget on image quality.
 		br *= 1.4
 	}
@@ -362,18 +363,10 @@ var atomicWriteMu sync.Mutex
 
 var writeSync = func(f *os.File) error { return f.Sync() }
 
-var dirSync = func(dir string) error {
-	// Windows does not permit Sync on directory handles.
-	if runtime.GOOS == "windows" {
-		return nil
-	}
-	d, err := os.Open(dir)
-	if err != nil {
-		return err
-	}
-	defer d.Close()
-	return d.Sync()
-}
+// dirSync delegates to the platform: on Windows it opens the directory with
+// FILE_FLAG_BACKUP_SEMANTICS and calls FlushFileBuffers; elsewhere it syncs
+// the os.File handle directly.
+var dirSync = func(dir string) error { return platform.Current().SyncDir(dir) }
 
 func WriteFileAtomic(path string, data []byte) error {
 	atomicWriteMu.Lock()

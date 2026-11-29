@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -169,7 +168,7 @@ func newCore(dataDir string) (*Core, error) {
 	}
 	// First launch: confirm the default codec with a real hardware probe
 	// instead of trusting the CPU architecture alone.
-	if platform.Current().ID() == platform.Darwin && !store.Get().Onboarded {
+	if platform.Current().Features().OnboardCodecProbe && !store.Get().Onboarded {
 		s := store.Get()
 		if encs, err := platform.Current().Capture().Probe(); err == nil {
 			if codec := initialCodec(s.Codec, encs); codec != s.Codec {
@@ -245,8 +244,8 @@ func (c *Core) Tools() ffmpeg.Tools {
 	return c.tools
 }
 
-func encoderListForProbe(goos string, generic, mac []ffmpeg.Encoder) []ffmpeg.Encoder {
-	if goos == "darwin" {
+func encoderListForProbe(f platform.Features, generic, mac []ffmpeg.Encoder) []ffmpeg.Encoder {
+	if f.PreferPlatformEncoders {
 		// Never substitute the generic ffmpeg -encoders list on macOS: it
 		// contains NVENC/AMF/x264 choices the capture path cannot use.
 		return mac
@@ -342,7 +341,7 @@ func (c *Core) probeTools(force bool) {
 	ctx, cancel := context.WithTimeout(c.ctx, 3*time.Minute)
 	defer cancel()
 	feats := ffmpeg.DetectFeatures(ctx, t.FFmpeg)
-	encs := encoderListForProbe(runtime.GOOS, ffmpeg.ProbeEncoders(ctx, t.FFmpeg), platformEncoders())
+	encs := encoderListForProbe(platform.Current().Features(), ffmpeg.ProbeEncoders(ctx, t.FFmpeg), platformEncoders())
 	c.mu.Lock()
 	c.encoders, c.features = encs, feats
 	c.mu.Unlock()
@@ -470,7 +469,7 @@ func (c *Core) start() {
 // Smart Mode needs game detection, which is only implemented on Windows.
 // On macOS a saved smartMode=true must not prevent the buffer from starting.
 func smartModeActive(s config.Settings) bool {
-	return runtime.GOOS == "windows" && s.SmartMode
+	return platform.Current().Features().SmartMode && s.SmartMode
 }
 
 // sweepStaging removes staging .ts files left by a save interrupted by a quit
@@ -712,7 +711,7 @@ func (c *Core) runDownload(mu *sync.Mutex, st *downloadState, fn func(progress f
 }
 
 func (c *Core) download() error {
-	if runtime.GOOS == "darwin" {
+	if !platform.Current().Features().RuntimeToolsDownload {
 		// Never download BtbN's Windows-only builds from a Mac. The release
 		// build bundles a minimal static FFmpeg in Contents/MacOS.
 		return errors.New("FFmpeg is bundled with Snag.app. Reinstall the app if it is missing; macOS does not download FFmpeg builds")

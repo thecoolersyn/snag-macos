@@ -22,6 +22,17 @@ type runtimeImpl struct{}
 var current Runtime = runtimeImpl{}
 
 func (runtimeImpl) ID() ID { return osID }
+func (runtimeImpl) Features() Features {
+	return Features{PreferPlatformEncoders: true, HardwareQualityBoost: true, OnboardCodecProbe: true}
+}
+func (runtimeImpl) SyncDir(dir string) error {
+	d, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return d.Sync()
+}
 func (runtimeImpl) Info() Info {
 	chip := "Apple Silicon"
 	if gpus := winapi.GPUs(); len(gpus) > 0 && gpus[0].Name != "" {

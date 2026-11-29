@@ -3,8 +3,11 @@
 package platform
 
 import (
+	"context"
+	"errors"
 	"runtime"
 
+	"snag/internal/ffmpeg"
 	"snag/internal/winapi"
 )
 
@@ -18,6 +21,10 @@ func (runtimeImpl) ID() ID { return osID }
 func (runtimeImpl) Info() Info {
 	return Info{OS: osID, Version: winapi.WindowsVersion(), Chip: "", Arch: runtime.GOARCH}
 }
+func (runtimeImpl) Features() Features {
+	return Features{SmartMode: true, RuntimeToolsDownload: true}
+}
+func (runtimeImpl) SyncDir(dir string) error { return winapi.SyncDirectory(dir) }
 func (runtimeImpl) Capture() CaptureEngine { return captureImpl{} }
 func (runtimeImpl) Audio() Audio           { return audioImpl{} }
 func (runtimeImpl) Hotkeys() Hotkeys       { return hotkeysImpl{} }
@@ -31,9 +38,22 @@ type captureImpl struct{}
 
 func (captureImpl) Available() bool { return true }
 func (captureImpl) Probe() ([]Encoder, error) {
-	// The Windows encoder list comes from ffmpeg.ProbeEncoders in core.go; this
-	// method exists so callers can ask the platform without importing ffmpeg.
-	return nil, nil
+	// Report the same list core.go uses, so callers that trust the platform
+	// abstraction do not see an empty encoder list on a capable Windows host.
+	tools, err := ffmpeg.Locate("", "")
+	if err != nil {
+		return nil, err
+	}
+	if tools.FFmpeg == "" {
+		return nil, errors.New("ffmpeg binary not found")
+	}
+	list := ffmpeg.ProbeEncoders(context.Background(), tools.FFmpeg)
+	out := make([]Encoder, 0, len(list))
+	for _, e := range list {
+		out = append(out, Encoder{Name: e.Name, Label: e.Label, Available: e.Available,
+			Hardware: e.Hardware, Detail: e.Detail})
+	}
+	return out, nil
 }
 func (captureImpl) Permissions() Permissions {
 	return Permissions{ScreenRecording: Granted, Microphone: Granted,

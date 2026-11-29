@@ -101,10 +101,22 @@ type Clipboard interface {
 	CopyFiles(...string) error
 }
 
+// Features describes optional platform behavior. Shared code consults these
+// flags instead of branching on runtime.GOOS directly.
+type Features struct {
+	SmartMode              bool // Windows-only adaptive capture mode
+	RuntimeToolsDownload   bool // ffmpeg can be downloaded at runtime
+	PreferPlatformEncoders bool // use the platform's hardware encoder list
+	HardwareQualityBoost   bool // hardware encoding is cheap enough to raise bitrate
+	OnboardCodecProbe      bool // first-launch codec probe against platform capture
+}
+
 // Runtime collects the capabilities the shared app needs.
 type Runtime interface {
 	ID() ID
 	Info() Info
+	Features() Features
+	SyncDir(string) error
 	Capture() CaptureEngine
 	Audio() Audio
 	Hotkeys() Hotkeys
