@@ -62,6 +62,8 @@ func newerVersion(tag, cur string) bool {
 	parse := func(v string) ([3]int, string) {
 		v = strings.TrimPrefix(strings.TrimSpace(v), "v")
 		main, pre, _ := strings.Cut(v, "-")
+		// Build metadata is ignored by semver precedence.
+		main, _, _ = strings.Cut(main, "+")
 		var n [3]int
 		for i, p := range strings.SplitN(main, ".", 3) {
 			n[i], _ = strconv.Atoi(p)
@@ -75,7 +77,35 @@ func newerVersion(tag, cur string) bool {
 			return a[i] > b[i]
 		}
 	}
-	return ap == "" && bp != ""
+	if ap == bp {
+		return false
+	}
+	if ap == "" {
+		return true // a release is newer than its pre-release
+	}
+	if bp == "" {
+		return false
+	}
+	ai, bi := strings.Split(ap, "."), strings.Split(bp, ".")
+	for i := 0; i < len(ai) && i < len(bi); i++ {
+		an, aErr := strconv.Atoi(ai[i])
+		bn, bErr := strconv.Atoi(bi[i])
+		switch {
+		case aErr == nil && bErr == nil:
+			if an != bn {
+				return an > bn
+			}
+		case aErr == nil:
+			return false // numeric identifiers sort below non-numeric ones
+		case bErr == nil:
+			return true
+		default:
+			if ai[i] != bi[i] {
+				return ai[i] > bi[i]
+			}
+		}
+	}
+	return len(ai) > len(bi)
 }
 
 func (c *Core) updateState() UpdateState {

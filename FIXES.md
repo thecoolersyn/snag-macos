@@ -49,7 +49,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | LIB-05 | MEDIUM | FIXED | bc5ecd7 | DeleteFolder now saves first, then applies deletion and clears assignments. Test: TestDeleteFolderSaveFailureKeepsAssignments. |
 | LIB-06 | MEDIUM | FIXED | ebf6ad9 | Thumb/Sprite flags require a non-empty output file. Test: TestOutputProducedRequiresFile. |
 | MAC-07 | MEDIUM | FIXED-UNVERIFIED | a2ee358 | Mic frames are resampled to 48 kHz mono or dropped with an error. Human: use a microphone whose native rate is not 48 kHz, capture with mic on, and verify the track is in tune and in sync. |
-| NET-01 | MEDIUM | PENDING | — | `newerVersion` is not semver-aware: pre-releases and build metadata compare incorrectly |
+| NET-01 | MEDIUM | FIXED | 25e6c3f | Semver-aware newerVersion: strip build metadata, compare pre-release identifiers. Test: TestNewerVersionSemver. |
 | REC-02 | MEDIUM | FIXED | 0311408 | Increment audioN before the header branch; PSI every 30 audio frames. Test: TestAudioPSICadence. |
 | REC-04 | MEDIUM | PENDING | — | DropSilentMic never drops a mic that has never been loud |
 | REC-05 | MEDIUM | PENDING | — | macOS silence padding emits ~43 ms of audio per second and shares one activity flag between game audio and mic |

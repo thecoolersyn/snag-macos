@@ -30,3 +30,26 @@ func TestChecksumAssetName(t *testing.T) {
 		}
 	}
 }
+
+func TestNewerVersionSemver(t *testing.T) {
+	cases := []struct {
+		tag, cur string
+		want     bool
+	}{
+		{"v1.2.3", "1.2.2", true},
+		{"v1.2.3", "1.2.3", false},
+		{"v1.2.3+build.5", "1.2.3+build.1", false},
+		{"v1.2.3", "1.2.3-alpha.1", true},
+		{"v1.2.3-alpha.10", "v1.2.3-alpha.2", true},
+		{"v1.2.3-alpha.2", "v1.2.3-alpha.10", false},
+		{"v1.2.3-beta.1", "v1.2.3-alpha.9", true},
+		{"v1.2.3-rc.1", "v1.2.3", false},
+		{"v1.2.3-alpha", "v1.2.3-alpha.1", false},
+		{"v1.2.3-alpha.1.1", "v1.2.3-alpha.1", true},
+	}
+	for _, tc := range cases {
+		if got := newerVersion(tc.tag, tc.cur); got != tc.want {
+			t.Errorf("newerVersion(%q, %q) = %v, want %v", tc.tag, tc.cur, got, tc.want)
+		}
+	}
+}
