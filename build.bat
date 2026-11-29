@@ -89,6 +89,7 @@ for %%F in (bin\Snag.exe) do if %%~zF LSS 100000 (
 )
 if not exist installer\payload mkdir installer\payload
 copy /Y bin\Snag.exe installer\payload\Snag.exe >nul
+for %%F in (instrument-sans mona-sans) do if exist frontend\node_modules\@fontsource-variable\%%F\LICENSE copy /Y frontend\node_modules\@fontsource-variable\%%F\LICENSE installer\payload\Font-%%F-LICENSE.txt >nul
 pushd installer
 if exist rsrc_windows_amd64.syso del rsrc_windows_amd64.syso
 go run github.com/tc-hib/go-winres@v0.3.3 simply --icon ..\build\windows\icon.ico --manifest gui --arch amd64 --product-version %SNAG_VERSION% --file-version %SNAG_VERSION% --file-description "Snag Setup" --product-name Snag --original-filename SnagSetup.exe

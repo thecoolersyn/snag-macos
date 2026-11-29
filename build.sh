@@ -90,6 +90,13 @@ rm -f "${go_objects[@]}"
 chmod +x "$STAGE/Contents/MacOS/Snag" "$STAGE/Contents/MacOS/SnagCapture"
 
 echo "==> bundle resources"
+# Ship the SIL OFL licenses for the bundled variable fonts.
+for font in instrument-sans mona-sans; do
+  license="frontend/node_modules/@fontsource-variable/$font/LICENSE"
+  if [[ -f "$license" ]]; then
+    cp "$license" "$STAGE/Contents/Resources/Font-$font-LICENSE.txt"
+  fi
+done
 cp build/darwin/Info.plist "$STAGE/Contents/Info.plist"
 # Stamp the bundle with the release version (tags arrive as vX.Y.Z).
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$STAGE/Contents/Info.plist"

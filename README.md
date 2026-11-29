@@ -224,6 +224,6 @@ Settings, About, **Copy diagnostics** gives you versions, GPU and driver, encode
 
 <br>
 
-<sub>MIT licensed. FFmpeg is downloaded separately under its own license. The popup font is Instrument Sans (SIL OFL). The game footage in the screenshots is from SuperTuxKart, Red Eclipse, osu!, Luanti and OpenArena, all free and open source.</sub>
+<sub>MIT licensed. FFmpeg is downloaded separately under its own license (and bundled in macOS builds). UI fonts are Instrument Sans and Mona Sans (both SIL OFL, license texts shipped with the app). The game footage in the screenshots is from SuperTuxKart, Red Eclipse, osu!, Luanti and OpenArena, all free and open source.</sub>
 
 <sub>This repository includes code and docs written with AI help, alongside code written by hand. All of it gets reviewed before it ships.</sub>
