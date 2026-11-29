@@ -111,3 +111,18 @@ func TestDeleteFolderSaveFailureKeepsAssignments(t *testing.T) {
 		t.Fatalf("clip assignment was cleared despite the failed save: %q", c.Folder)
 	}
 }
+
+func TestPruneSkippedWhileBusy(t *testing.T) {
+	dir := t.TempDir()
+	l := Open(dir, func() ffmpeg.Tools { return ffmpeg.Tools{} }, nil)
+	p := filepath.Join(dir, "clip.mp4")
+	os.WriteFile(p, make([]byte, 1<<20), 0o644)
+	id := l.Add(NewClip{Path: p}).ID
+	l.SetBusy(func() bool { return true })
+	if n := l.Prune(1, false); n != 0 {
+		t.Fatalf("pruned %d clips while busy", n)
+	}
+	if _, ok := l.Get(id); !ok {
+		t.Fatal("clip was deleted while jobs were in flight")
+	}
+}

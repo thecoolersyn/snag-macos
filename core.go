@@ -121,6 +121,7 @@ func newCore(dataDir string) (*Core, error) {
 		OnChange:    func(list []jobs.Job) { c.emit("jobs:changed", list) },
 		OnDone:      c.jobDone,
 	})
+	c.lib.SetBusy(c.jobs.Busy)
 	c.media, err = mediaserver.Start(c.resolveMedia)
 	if err != nil {
 		return nil, err

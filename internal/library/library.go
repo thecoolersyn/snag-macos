@@ -70,6 +70,7 @@ type Library struct {
 	dirty       bool
 	saveErr     error
 	writeFn     func(string, []byte) error
+	busy        func() bool
 }
 
 func Open(dataDir string, tools func() ffmpeg.Tools, onChange func()) *Library {
@@ -115,6 +116,13 @@ func Open(dataDir string, tools func() ffmpeg.Tools, onChange func()) *Library {
 	os.MkdirAll(l.ThumbDir(), 0o755)
 	go l.worker()
 	return l
+}
+
+// SetBusy lets the owner (Core) tell Prune when jobs are using clip files.
+func (l *Library) SetBusy(fn func() bool) {
+	l.mu.Lock()
+	l.busy = fn
+	l.mu.Unlock()
 }
 
 func (l *Library) ThumbDir() string { return filepath.Join(l.dataDir, "thumbs") }
@@ -582,6 +590,10 @@ func (l *Library) Prune(budget int64, keepFolders bool) int {
 		return 0
 	}
 	l.mu.Lock()
+	if l.busy != nil && l.busy() {
+		l.mu.Unlock()
+		return 0
+	}
 	var total int64
 	list := make([]*Clip, 0, len(l.clips))
 	for _, c := range l.clips {

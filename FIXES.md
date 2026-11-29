@@ -57,7 +57,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | WIN-07 | MEDIUM | FIXED-UNVERIFIED | b6b3a00 | Fullscreen detection requires no WS_CAPTION, not just monitor-covering bounds. Windows test compiles here; human: maximize a browser on Windows and confirm Smart Mode does not start. |
 | WIN-08 | MEDIUM | FIXED-UNVERIFIED | 7a14e79 | Restart counter resets only after 30s healthy capture; nil-safe failure message. Windows test compiles here; human: force repeated immediate GPU-pipeline failures on Windows and confirm the recorder reaches Failed. |
 | B-LIB-07 | MEDIUM | FIXED | 96f5648 | Unique CreateTemp names + package-wide write mutex + serialized Library.persist. Tests: TestWriteFileAtomicIgnoresStaleTemp, TestWriteFileAtomicConcurrent. |
-| B-LIB-09 | MEDIUM | PENDING | — | Storage-budget pruning deletes source files without accounting for in-flight jobs or thumbnail work |
+| B-LIB-09 | MEDIUM | FIXED | defecc6 | Budget pruning skips while jobs are busy via Library.SetBusy. Test: TestPruneSkippedWhileBusy. |
 | B-MAC-10 | MEDIUM | PENDING | — | Immediate Start after Stop can be swallowed by the recorder state race |
 | CONC-03 | MEDIUM | PENDING | — | Voice-trigger capture thread leaked when resampler setup fails |
 | CONC-05 | MEDIUM | PENDING | — | SubmitTask spawns unbounded goroutines and drops references to still-running tasks |
