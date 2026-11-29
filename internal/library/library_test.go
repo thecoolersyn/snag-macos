@@ -2,10 +2,13 @@ package library
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"snag/internal/ffmpeg"
 )
@@ -42,6 +45,46 @@ func TestOpenCorruptJSONPreservesOriginal(t *testing.T) {
 	got, err = os.ReadFile(matches[0])
 	if err != nil || !bytes.Equal(got, bad) {
 		t.Fatalf("corrupt copy was overwritten: %q, %v", got, err)
+	}
+}
+
+func TestPersistWriteFailureRetries(t *testing.T) {
+	dir := t.TempDir()
+	l := Open(dir, func() ffmpeg.Tools { return ffmpeg.Tools{} }, nil)
+	l.Add(NewClip{Path: filepath.Join(dir, "clip.mp4"), Game: "KEEP"})
+	l.mu.Lock()
+	if l.saveT != nil {
+		l.saveT.Stop()
+	}
+	l.mu.Unlock()
+
+	var attempts atomic.Int32
+	original := l.writeFn
+	l.mu.Lock()
+	l.writeFn = func(string, []byte) error {
+		attempts.Add(1)
+		return errors.New("disk full")
+	}
+	l.mu.Unlock()
+	defer func() {
+		l.mu.Lock()
+		l.writeFn = original
+		l.mu.Unlock()
+	}()
+
+	l.persist()
+	time.Sleep(1200 * time.Millisecond)
+	if got := attempts.Load(); got < 2 {
+		t.Fatalf("write failed once but was retried %d times total, want >= 2", got)
+	}
+
+	l.mu.Lock()
+	l.writeFn = original
+	l.mu.Unlock()
+	l.persist()
+	data, err := os.ReadFile(filepath.Join(dir, "library.json"))
+	if err != nil || !strings.Contains(string(data), "KEEP") {
+		t.Fatalf("index after recovery = %q, %v; want persisted clip", data, err)
 	}
 }
 

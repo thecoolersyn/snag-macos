@@ -12,7 +12,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | EDGE-03 | HIGH | PENDING | — | macOS clips are always named "Desktop" — game name poll is unreachable with default settings |
 | FFMPEG-01 | HIGH | PENDING | — | "Fit X MB" export never re-checks size after the one corrective re-encode; long clips silently exceed the limit |
 | LIB-01 | HIGH | FIXED | 1d2cb75 | Quarantine unparsable index as library.json.corrupt-<unix>; block writes if quarantine fails. Test: TestOpenCorruptJSONPreservesOriginal. |
-| LIB-03 | HIGH | PENDING | — | persist() ignores atomic-write errors: changes exist only in memory |
+| LIB-03 | HIGH | FIXED | 72ae101 | Log and retry failed index writes; dirty flag retained until a successful save. Test: TestPersistWriteFailureRetries. |
 | MAC-01 | HIGH | PENDING | — | Video PTS is taken at encoder-output time instead of from the captured sample (confirmed jitter) |
 | MAC-02 | HIGH | PENDING | — | Window capture silently degrades to full-display capture when the target window is not on screen |
 | REC-01 | HIGH | PENDING | — | Periodic PAT/PMT is folded into the video PID as garbage PES, not emitted as PSI |

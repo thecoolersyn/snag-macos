@@ -64,7 +64,11 @@ type Library struct {
 	onChange    func()
 	work        chan string
 	saveT       *time.Timer
+	retryT      *time.Timer
 	saveBlocked bool
+	dirty       bool
+	saveErr     error
+	writeFn     func(string, []byte) error
 }
 
 func Open(dataDir string, tools func() ffmpeg.Tools, onChange func()) *Library {
@@ -76,6 +80,7 @@ func Open(dataDir string, tools func() ffmpeg.Tools, onChange func()) *Library {
 		tools:       tools,
 		onChange:    onChange,
 		work:        make(chan string, 4096),
+		writeFn:     config.WriteFileAtomic,
 	}
 	if b, err := os.ReadFile(l.path); err == nil {
 		var list []*Clip
@@ -144,11 +149,33 @@ func (l *Library) persist() {
 		return
 	}
 	list := l.sortedLocked()
+	write := l.writeFn
 	b, err := json.MarshalIndent(list, "", " ")
-	l.mu.Unlock()
-	if err == nil {
-		config.WriteFileAtomic(l.path, b)
+	if err != nil {
+		l.mu.Unlock()
+		slog.Error("library: could not encode index", "error", err)
+		return
 	}
+	if err := write(l.path, b); err != nil {
+		l.dirty = true
+		l.saveErr = err
+		l.mu.Unlock()
+		slog.Error("library: could not save index; will retry", "path", l.path, "error", err)
+		l.mu.Lock()
+		if l.retryT != nil {
+			l.retryT.Stop()
+		}
+		l.retryT = time.AfterFunc(time.Second, l.persist)
+		l.mu.Unlock()
+		return
+	}
+	l.dirty = false
+	l.saveErr = nil
+	if l.retryT != nil {
+		l.retryT.Stop()
+		l.retryT = nil
+	}
+	l.mu.Unlock()
 }
 
 func (l *Library) sortedLocked() []Clip {
