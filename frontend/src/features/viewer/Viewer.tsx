@@ -255,7 +255,8 @@ export function Viewer({ id }: { id: string }) {
 
   const volumesChanged = mix.some((m) => !m.muted && Math.abs(m.volume - 1) > 0.01);
   const mixed = draft.mixAudio && mix.filter((m) => !m.muted).length > 1;
-  const encode = needsEncode(draft, mixed, volumesChanged, cuts.some((c) => c[1] > inOut[0] && c[0] < inOut[1]));
+  // Backend canCopy rejects any cut entry, including ones outside the trim.
+  const encode = needsEncode(draft, mixed, volumesChanged, cuts.length > 0);
   const removed = mergedIntervalLength(cuts.map((c) => [Math.max(c[0], inOut[0]), Math.min(c[1], inOut[1])] as [number, number]));
   const kept = Math.max(0, inOut[1] - inOut[0] - removed);
   const previewJob = previewId ? jobs.find((j) => j.id === previewId) : undefined;
