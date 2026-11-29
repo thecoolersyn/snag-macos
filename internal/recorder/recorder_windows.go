@@ -285,6 +285,15 @@ func (r *Recorder) loop(ctx context.Context) {
 	}
 }
 
+// MonitorAt falls back to monitor 0 when a saved index is stale; ddagrab must
+// be given that effective index, not the invalid saved one.
+func effectiveMonitor(saved, count int) int {
+	if count == 0 || (saved >= 0 && saved < count) {
+		return saved
+	}
+	return 0
+}
+
 // gpu capture support varies by driver
 func (r *Recorder) run(ctx context.Context) (bool, error) {
 	s := r.d.Settings()
@@ -294,11 +303,12 @@ func (r *Recorder) run(ctx context.Context) (bool, error) {
 	}
 	enc := chooseEncoder(s.Encoder, s.Codec, r.d.Encoders())
 
-	m := winapi.MonitorAt(s.Monitor)
+	monitor := effectiveMonitor(s.Monitor, len(winapi.Monitors()))
+	m := winapi.MonitorAt(monitor)
 	srcW, srcH, left, top := m.Width, m.Height, m.Left, m.Top
 	outW, outH := s.OutputSize(srcW, srcH)
 	spec := captureSpec{
-		Encoder: enc, Monitor: s.Monitor, MonLeft: left, MonTop: top, MonHandle: m.Handle,
+		Encoder: enc, Monitor: monitor, MonLeft: left, MonTop: top, MonHandle: m.Handle,
 		SrcW: srcW, SrcH: srcH, OutW: outW, OutH: outH,
 		FPS: s.FPS, Kbps: s.BitrateKbps(outW, outH), Cursor: s.DrawCursor,
 	}

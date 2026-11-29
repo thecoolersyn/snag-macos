@@ -53,7 +53,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | REC-02 | MEDIUM | FIXED | 0311408 | Increment audioN before the header branch; PSI every 30 audio frames. Test: TestAudioPSICadence. |
 | REC-04 | MEDIUM | FIXED | 2d3e777 | DropSilentMic handles never-loud mic (timestamp 0). Test: TestDropSilentMic. |
 | REC-05 | MEDIUM | FIXED-UNVERIFIED | 6dedf60 | Separate game/mic silence activity flags and per-source padding. Human: capture with only game audio loud (mic quiet) and confirm the mic track still stays aligned; measure padded audio per second. |
-| WIN-02 | MEDIUM | PENDING | — | Stale saved monitor index passed to ddagrab after MonitorAt() fallback |
+| WIN-02 | MEDIUM | FIXED-UNVERIFIED | f1eb376 | Use effective monitor index after MonitorAt fallback. Windows test compiles here; human: unplug/reorder monitors on Windows and confirm ddagrab captures the selected display. |
 | WIN-07 | MEDIUM | PENDING | — | Fullscreen detection treats any monitor-covering window as a game |
 | WIN-08 | MEDIUM | PENDING | — | Restart limit never trips when ffmpeg emits at least one frame |
 | B-LIB-07 | MEDIUM | FIXED | 96f5648 | Unique CreateTemp names + package-wide write mutex + serialized Library.persist. Tests: TestWriteFileAtomicIgnoresStaleTemp, TestWriteFileAtomicConcurrent. |
