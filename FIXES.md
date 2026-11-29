@@ -92,7 +92,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | BUILD-11 | LOW | FIXED-UNVERIFIED | 2777e84 | macOS PR runs use read-only token; release job has scoped write permission. Human: open a PR and confirm the macOS workflow token has no write scope. |
 | BUILD-14 | LOW | FIXED-UNVERIFIED | 9b460a4 | Signing helper hardened; no trusted root installed. Human: run it on a Mac with SNAG_SIGN_PASS set and confirm keychain import works without a hardcoded CA. |
 | LIB-07 | LOW | FIXED | 32f28f0 | Media server rejects foreign Host/Origin and drops wildcard CORS. Test: TestOriginAllowed. |
-| NET-06 | LOW | PENDING | — | Copy diagnostics includes the absolute .app bundle path, leaking local username/directory layout |
+| NET-06 | LOW | FIXED | 1289a81 | Diagnostics redact bundle path to ~/... or basename. Test: TestRedactPath. |
 | B-LIB-08 | LOW | PENDING | — | Waveform cache for audio tracks 4+ survives `ReplaceFile` and is served for the replacement file |
 | B-REC-06 | LOW | PENDING | — | Feed discards 188 bytes on a false sync byte, silently dropping real TS packets |
 | EDGE-08 | LOW | PENDING | — | No version migration for settings written by older builds; unknown keys are dropped on next save |

@@ -2,12 +2,25 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"runtime"
 	"strings"
 
 	"snag/internal/platform"
 	"snag/internal/winapi"
 )
+
+// redactPath keeps local usernames out of diagnostics that get pasted publicly.
+func redactPath(path string) string {
+	if path == "" {
+		return ""
+	}
+	if home, err := os.UserHomeDir(); err == nil && strings.HasPrefix(path, home+string(os.PathSeparator)) {
+		return "~/" + strings.TrimPrefix(path, home+string(os.PathSeparator))
+	}
+	return filepath.Base(path)
+}
 
 // never include keys here, this gets pasted into public issues
 func (c *Core) diagnostics() string {
@@ -22,7 +35,7 @@ func (c *Core) diagnostics() string {
 	line("os", p.Info().Version)
 	line("chip", orNone(p.Info().Chip))
 	line("arch", p.Info().Arch)
-	line("bundle", orNone(p.Info().BundlePath))
+	line("bundle", orNone(redactPath(p.Info().BundlePath)))
 	line("signer", orNone(p.Info().Signer))
 	line("go", runtime.Version())
 	line("ffmpeg", orNone(st.FFmpeg.Version))
