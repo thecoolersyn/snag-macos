@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"snag/internal/platform"
 
@@ -80,7 +81,12 @@ func main() {
 	})
 	core.app = app
 	core.setupTray()
-	core.registerHotkeys()
+	// Wails only binds OS shortcuts once the application event loop is running,
+	// so register just after Run starts; registering earlier reports no conflicts.
+	go func() {
+		time.Sleep(250 * time.Millisecond)
+		core.registerHotkeys()
+	}()
 
 	launchedHidden := slices.Contains(os.Args[1:], "--tray")
 	if !launchedHidden && !core.store.Get().StartMinimized {

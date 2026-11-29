@@ -78,7 +78,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | EDGE-04 | MEDIUM | FIXED-UNVERIFIED | a2618df | Onboarding checks microphone === granted; mock updated. Human: on macOS with mic permission granted, confirm the optional mic card is hidden. |
 | EDGE-05 | MEDIUM | FIXED-UNVERIFIED | c904c92 | Onboarding offers Skip when FFmpeg is not ready on macOS. Human: launch a build without bundled FFmpeg and confirm onboarding can be completed. |
 | EDGE-06 | MEDIUM | FIXED | 8fc6663 | macOS encoder list never falls back to generic ffmpeg encoders. Test: TestEncoderListForProbe. |
-| EDGE-14 | MEDIUM | PENDING | — | Hotkey conflicts with a game/other app are invisible at startup because Wails defers OS binding until after `app.Run` |
+| EDGE-14 | MEDIUM | FIXED-UNVERIFIED | 52ffa78 | Hotkey registration deferred until Wails event loop is running. Human: bind a conflicting system hotkey, launch Snag, and confirm the conflict is reported. |
 | FE-04 | MEDIUM | PENDING | — | Viewer's global Space shortcut prevents keyboard activation of focused buttons |
 | FE-05 | MEDIUM | PENDING | — | Escape in a viewer dialog also navigates away to the library |
 | FE-08 | MEDIUM | PENDING | — | Context-menu "Move to Trash" deletes a clip with no confirmation and no feedback |
