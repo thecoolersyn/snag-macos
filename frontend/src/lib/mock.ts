@@ -102,7 +102,7 @@ let settings: Settings = {
   copyScreenshots: true,
   catboxAutoUpload: false,
   catboxDeleteAfter: false,
-  catboxUserhash: "",
+  catboxUserhashSet: false,
   uploader: "catbox",
   aiProvider: "",
   aiKey: "",
@@ -324,6 +324,9 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
   ],
   SetAIKey: () => {
     settings = { ...settings, aiKey: "saved" };
+  },
+  SetCatboxUserHash: (hash: string) => {
+    settings = { ...settings, catboxUserhashSet: !!hash.trim() };
   },
   ShrinkClips: (ids: string[]) => ids.length,
   DescribeClip: (id: string) => {

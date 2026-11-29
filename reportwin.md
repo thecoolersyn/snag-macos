@@ -121,6 +121,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Mask the hash in all frontend responses (e.g. return a boolean `hasCatboxUserHash`), and store it with DPAPI (`winapi.Protect`) like the AI key, with a migration path.
 - **Windows Considerations:** DPAPI is available on Windows; keep the localhost-only media server and webview origin checks intact as compensating boundaries.
 - **Verification:** Confirmed by source inspection; no exploit execution was attempted.
+- **Remediation Status:** FIXED - `masked()` now clears `CatboxUserhash` and exposes only `catboxUserhashSet`; all bound settings responses come from `masked()`. Added bound `SetCatboxUserHash(hash)` plus a frontend wrapper; `Sharing.tsx` uses the flag and the dedicated setter and no longer binds the raw hash. The hash is stored inside the OS-protected envelope and unprotected only at upload time. Verified: `go test ./...` and `npm run build` pass; new `TestMaskedNeverReturnsSecrets` confirms no response contains the hash.
 
 ### [WIN-003] DPAPI unprotect silently accepts plaintext legacy secrets
 
@@ -137,6 +138,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** On successful load of a plaintext key, call `Protect`, persist the protected value back to settings, and only then use it; log a one-time migration event without logging the key.
 - **Windows Considerations:** `CryptProtectData` uses the user account by default; consider adding optional entropy bound to the app identity if stronger isolation is desired.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - startup now runs `migrateSecrets()` once, which converts plaintext AI keys and Catbox hashes from every historical layout into a single JSON envelope protected by `Secrets.Protect` (DPAPI on Windows, Keychain on macOS), persists it, and logs only a neutral migration event. Migration failure is surfaced, leaves legacy values usable, and is not retried in a loop. `Unprotect`'s legacy fallback is retained only for compatibility and is never asked to persist. Verified: `go test -run 'TestLegacy|TestMigration|TestSaveSecrets' .` passes, covering migration, idempotence and failure handling.
 
 ### [WIN-007] `RunAfterExit` embeds caller paths verbatim in batch scripts
 

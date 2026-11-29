@@ -76,6 +76,8 @@ type Settings struct {
 	CatboxAutoUpload  bool   `json:"catboxAutoUpload"`
 	CatboxDeleteAfter bool   `json:"catboxDeleteAfter"`
 	CatboxUserhash    string `json:"catboxUserhash"`
+	// Bound to the UI as a flag only; the hash itself is never sent to the UI.
+	CatboxUserhashSet bool   `json:"catboxUserhashSet"`
 	Uploader          string `json:"uploader"`
 
 	AIProvider   string `json:"aiProvider"`

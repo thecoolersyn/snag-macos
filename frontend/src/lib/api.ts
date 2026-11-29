@@ -32,7 +32,8 @@ export type Settings = {
   copyScreenshots: boolean;
   catboxAutoUpload: boolean;
   catboxDeleteAfter: boolean;
-  catboxUserhash: string;
+  /** True when a hash is configured; the value itself is never exposed. */
+  catboxUserhashSet: boolean;
   uploader: string;
   aiProvider: "" | "groq" | "gemini" | "openai" | "anthropic";
   aiKey: string;
@@ -279,6 +280,7 @@ export const api = {
   transcribeClip: (id: string) => call<Clip>("TranscribeClip", id),
   aiProviders: () => call<AIProvider[]>("AIProviders"),
   setAIKey: (key: string) => call<void>("SetAIKey", key),
+  setCatboxUserHash: (hash: string) => call<void>("SetCatboxUserHash", hash),
   previewSound: (s: Settings) => call<void>("PreviewSound", s),
   pickSoundFile: () => call<string>("PickSoundFile"),
   addBookmark: () => call<void>("AddBookmark"),

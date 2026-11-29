@@ -162,6 +162,11 @@ func newCore(dataDir string) (*Core, error) {
 	if err != nil {
 		return nil, err
 	}
+	// One-time migration of legacy plaintext credentials into the OS-protected
+	// envelope (WIN-003). A failure is non-fatal and is never retried in a loop.
+	if err := migrateSecrets(store, platform.Current().Secrets()); err != nil {
+		slog.Warn("secrets: legacy values could not be migrated; using them as-is", "error", err)
+	}
 	// First launch: confirm the default codec with a real hardware probe
 	// instead of trusting the CPU architecture alone.
 	if platform.Current().ID() == platform.Darwin && !store.Get().Onboarded {

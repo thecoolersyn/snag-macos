@@ -81,7 +81,7 @@ export function SharingSection({ s, set }: SectionProps) {
       <Row title="Delete after uploading" desc="Recycles the local file once the link is copied, never favorites">
         <Switch checked={s.catboxDeleteAfter} onCheckedChange={(v) => set({ catboxDeleteAfter: v })} />
       </Row>
-      {isCatbox && <UserhashRow value={s.catboxUserhash} onSave={(catboxUserhash) => set({ catboxUserhash })} />}
+      {isCatbox && <UserhashRow saved={s.catboxUserhashSet} />}
 
       <Dialog open={paste} onOpenChange={setPaste} title="Paste a custom uploader" description="The contents of a .sxcu file, as JSON." className="w-[520px]">
         <textarea
@@ -117,7 +117,12 @@ export function SharingSection({ s, set }: SectionProps) {
   );
 }
 
-function UserhashRow({ value, onSave }: { value: string; onSave: (v: string) => void }) {
+function UserhashRow({ saved }: { saved: boolean }) {
+  // The backend never sends the hash back, so the field starts empty and only
+  // reports whether one is configured. Saving goes through a dedicated bound
+  // method rather than the settings object.
+  const [configured, setConfigured] = useState(saved);
+  const fail = (e: unknown) => useStore.getState().toast("error", String(e));
   return (
     <Row
       title="Catbox account"
@@ -132,10 +137,18 @@ function UserhashRow({ value, onSave }: { value: string; onSave: (v: string) => 
     >
       <DraftInput
         type="password"
-        value={value}
+        value=""
         allowEmpty
-        placeholder="Anonymous"
-        onCommit={onSave}
+        placeholder={configured ? "Saved (enter to replace)" : "Anonymous"}
+        onCommit={(hash) =>
+          api
+            .setCatboxUserHash(hash)
+            .then(() => {
+              setConfigured(hash.trim() !== "");
+              useStore.getState().toast("success", hash.trim() ? "Catbox account saved" : "Catbox account cleared");
+            })
+            .catch(fail)
+        }
         className="w-[240px]"
         autoComplete="off"
       />

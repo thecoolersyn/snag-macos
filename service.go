@@ -82,11 +82,14 @@ func (s *SnagService) GetStatus() AppStatus { return s.c.Status() }
 
 func (s *SnagService) GetSettings() config.Settings { return masked(s.c.store.Get()) }
 
-// the key never goes to the ui
+// Secrets never go to the UI: the AI key is replaced by a marker and the
+// Catbox userhash by a boolean "configured" flag.
 func masked(cfg config.Settings) config.Settings {
 	if cfg.AIKey != "" {
 		cfg.AIKey = "saved"
 	}
+	cfg.CatboxUserhashSet = cfg.CatboxUserhash != ""
+	cfg.CatboxUserhash = ""
 	return cfg
 }
 
@@ -96,7 +99,10 @@ func (s *SnagService) SaveSettings(next config.Settings) (config.Settings, error
 	// settings worker then applies them in that exact order (WIN-012).
 	s.c.applyMu.Lock()
 	prev := s.c.store.Get()
+	// The UI only ever sees masked values, so preserve both stored credentials.
 	next.AIKey = prev.AIKey
+	next.CatboxUserhash = prev.CatboxUserhash
+	next.CatboxUserhashSet = prev.CatboxUserhash != ""
 	// don't send a groq key to gemini
 	if next.AIProvider != prev.AIProvider {
 		next.AIKey = ""
@@ -340,14 +346,23 @@ func (s *SnagService) TranscribeClip(id string) (library.Clip, error) { return s
 func (s *SnagService) AIProviders() []ai.Provider { return ai.Providers }
 
 func (s *SnagService) SetAIKey(key string) error {
-	enc, err := platform.Current().Secrets().Protect(strings.TrimSpace(key))
+	in, err := loadSecrets(s.c.store.Get(), platform.Current().Secrets())
 	if err != nil {
 		return err
 	}
-	cfg := s.c.store.Get()
-	cfg.AIKey = enc
-	_, err = s.c.store.Set(cfg)
-	return err
+	in.AIKey = strings.TrimSpace(key)
+	return saveSecrets(s.c.store, platform.Current().Secrets(), in)
+}
+
+// SetCatboxUserHash stores the hash through the OS secret backend. The UI
+// receives only a boolean flag, never the hash itself.
+func (s *SnagService) SetCatboxUserHash(hash string) error {
+	in, err := loadSecrets(s.c.store.Get(), platform.Current().Secrets())
+	if err != nil {
+		return err
+	}
+	in.CatboxUserhash = strings.TrimSpace(hash)
+	return saveSecrets(s.c.store, platform.Current().Secrets(), in)
 }
 
 func (s *SnagService) UploadClip(id string) (jobs.Job, error) { return s.c.uploadClip(id, "") }

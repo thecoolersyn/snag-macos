@@ -228,11 +228,11 @@ func (c *Core) screenshot() {
 
 func (c *Core) aiClient() (*ai.Client, error) {
 	s := c.store.Get()
-	key, err := platform.Current().Secrets().Unprotect(s.AIKey)
+	secrets, err := loadSecrets(s, platform.Current().Secrets())
 	if err != nil {
 		return nil, err
 	}
-	return ai.New(s.AIProvider, key, s.AIModel)
+	return ai.New(s.AIProvider, secrets.AIKey, s.AIModel)
 }
 
 func (c *Core) queueAI(id string) {
@@ -390,7 +390,11 @@ func (c *Core) uploadClip(id, title string) (jobs.Job, error) {
 			return jobs.Job{}, errors.New("catbox takes GIFs up to 20 MB, export it as MP4 instead")
 		}
 		send = func(ctx context.Context, progress func(done, total int64)) (upload.Result, error) {
-			u, err := upload.Catbox(ctx, cl.Path, s.CatboxUserhash, progress)
+			secrets, err := loadSecrets(s, platform.Current().Secrets())
+			if err != nil {
+				return upload.Result{}, err
+			}
+			u, err := upload.Catbox(ctx, cl.Path, secrets.CatboxUserhash, progress)
 			return upload.Result{URL: u}, err
 		}
 	} else {
