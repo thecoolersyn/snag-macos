@@ -123,7 +123,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-FFMPEG-07 | LOW | FIXED | d3d6cbb | Discord limits defined once in lib/limits.ts and used by UI/mock. Verified tsc/build. |
 | WIN-12 | LOW | FIXED-UNVERIFIED | 396d672 | Per-process audio toggle disabled below Windows 11 build 22000. Human: check the setting is disabled on Windows 10 and enabled on Windows 11. |
 | PERF-04 | INFO | FIXED | 5ae8d96 | Default BufferMaxMB is 1024; 0 remains explicit unlimited. Test: TestDefaultBufferHasByteCap. |
-| B-FE-11 | INFO | N/A | 6c305d9 | INFO observation only: offline govulncheck found no known Go vulnerabilities; no code change suggested. (npm-side Vite advisory handled under FE-10.) |
+| B-FE-11 | INFO | N/A | 8fd1a54 | See ledger: pure observation. |
 | FE-10 | INFO | FIXED | a9cd16d | Vite 7.1.5 -> 7.3.8 (non-major); npm audit now 0 vulnerabilities. Verified tsc/build. |
 | NET-07 | INFO | FIXED | 2eef9fd | README now lists Windows voice-trigger model downloads from sherpa-onnx releases. |
 | ADD-01 | HIGH | FIXED | 6601201 | Snapshot jobs under m.mu in SubmitTask/enqueue/List/OnDone; no cancel leaked. Test: TestSubmitSnapshotsRaceFree (-race). |
@@ -131,3 +131,76 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | ADD-03 | LOW | FIXED | 6a17ea4 | hostOf uses url.Parse and drops userinfo. Test: TestHostOfDropsUserinfo. |
 
 Statuses: FIXED, FIXED-UNVERIFIED, INVALID, BLOCKED, SKIPPED, N/A (INFO observation), PENDING.
+
+## Final verification summary (2026-11-29)
+
+**125 findings processed.** Counts by status: FIXED 66, FIXED-UNVERIFIED 51, BLOCKED 4, SKIPPED 3, N/A 1.
+
+Final check suite on branch `main` HEAD: `gofmt -l` clean; `go build ./...`, `go vet ./...`, `go test ./...`, `go test -race ./...` all pass; `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build ./...` passes; frontend `npx tsc --noEmit`, `npm run build` pass and `npm audit` reports 0 vulnerabilities; `swiftc -O mac/SnagCapture.swift` compiles and `selftest | scripts/check_selftest_pts.py` reports 60 frames with PTS deltas 2999-3001 ticks. Baseline had the same commands passing.
+
+### BLOCKED - human decisions required
+- **BUILD-01** (HIGH): See ledger note: licensing decision, recommended LGPL-only build.
+- **BUILD-02** (MEDIUM): See ledger: tied to BUILD-01 licensing/vendor decision.
+- **BUILD-07** (MEDIUM): See ledger: needs Developer ID/notary credentials.
+- **BUILD-12** (MEDIUM): See ledger: needs protected GitHub environment/reviewers.
+
+### SKIPPED - not changed here
+- **WIN-03** (MEDIUM): See ledger: needs Windows COM device notifications, untestable here.
+- **EDGE-15** (LOW): See ledger: needs pre-Wails cross-platform instance lock.
+- **WIN-11** (LOW): See ledger: needs Windows COM validation.
+
+### N/A
+- **B-FE-11** (INFO): See ledger: pure observation.
+
+### FIXED-UNVERIFIED - exact items a human must test
+- **B-MAC-01** (HIGH): Async VT status != noErr now emits an error event. Human: force an encoder reset/GPU switch during live capture and confirm the error toast instead of an 8s stall.
+- **MAC-01** (HIGH): Video frames stamped from SCK/VT sample PTS on a shared monotonic clock; selftest PTS deltas 2999-3001. Human: verify live capture A/V sync with ScreenCaptureKit.
+- **MAC-02** (HIGH): Window target missing now throws instead of full-display fallback. Human: select a window, move it to another Space/minimise it, save a clip and confirm an error rather than a desktop capture.
+- **CONC-04** (HIGH): AACEncoder uses recursive lock; lastSound guarded. Human: run live capture with mic + system audio for several minutes under TSan and check for audio glitches/crashes.
+- **WIN-01** (HIGH): Windows Save() metadata reads moved under r.mu; Windows-tagged race test compiles here. Human: run go test -race ./internal/recorder -run TestSaveMetadataNoRaceWindows on Windows and press F8 during capture startup/restart.
+- **EDGE-01** (HIGH): Platform screenshot boundary; macOS uses screencapture. Human: press Cmd+F8 with Screen Recording granted and confirm a PNG in Movies/Snag/Screenshots.
+- **MAC-04** (HIGH): Fresh-instance relaunch flag + awaited 'open -n' shared helper. Human: stage an update and click Restart to update on macOS; confirm one instance remains.
+- **B-PERF-01** (HIGH): README CPU claim corrected; hot spots fixed with recorded before/after benches. Human: re-measure instantaneous CPU of app+helper during a 1440x900@60 HEVC capture with webview open/closed and update docs table.
+- **B-EDGE-02** (HIGH): Permission relaunch uses fresh-instance helper and waits before quitting old instance. Human: deny Screen Recording, grant it in System Settings, click Allow Screen Recording, confirm the menu-bar icon stays.
+- **NET-04** (MEDIUM): AI key now sent to keychain helper on stdin, not argv. Human: save an AI key on macOS, watch ps during the write, then restart Snag and confirm the saved key still works.
+- **B-EDGE-12** (MEDIUM): Trash fallback now exits non-zero with a clear 'permanently deleted' message. Human: delete a clip on a volume where Finder Trash is unavailable and confirm the warning.
+- **B-FE-09** (MEDIUM): Optimistic settings change is rolled back on backend error. Human: make settings file unwritable, toggle a setting, confirm UI reverts after the error toast.
+- **B-FE-10** (MEDIUM): Viewer mix reconciled from clip.tracks; setTrack upserts by index. Human: open a clip whose tracks arrive via a late refresh and toggle mute/volume, checking ExportOptions.
+- **BUILD-03** (MEDIUM): Distinct checksum asset names per platform; updaters accept new + legacy names. Verified YAML/bash/tests here; human: confirm a tagged release contains both files with correct hashes.
+- **BUILD-04** (MEDIUM): Checksums now contain bare DMG basename. Human: run build.sh on macOS and verify 'shasum -a 256 -c checksums-macos.txt' succeeds in bin/macos.
+- **BUILD-05** (MEDIUM): macOS release upload waits for release creation with bounded retry. Human: push a tag and confirm both Windows and macOS assets land on one release.
+- **FE-02** (MEDIUM): Backend call failures emit error toast centrally; refreshClips catches. Human: make a backend call fail (e.g. delete a missing clip) and confirm an error toast appears.
+- **FE-03** (MEDIUM): Reprobe buttons use try/catch/finally so the spinner always clears. Human: make reprobe fail and confirm the button becomes usable again with an error toast.
+- **MAC-07** (MEDIUM): Mic frames are resampled to 48 kHz mono or dropped with an error. Human: use a microphone whose native rate is not 48 kHz, capture with mic on, and verify the track is in tune and in sync.
+- **REC-05** (MEDIUM): Separate game/mic silence activity flags and per-source padding. Human: capture with only game audio loud (mic quiet) and confirm the mic track still stays aligned; measure padded audio per second.
+- **WIN-02** (MEDIUM): Use effective monitor index after MonitorAt fallback. Windows test compiles here; human: unplug/reorder monitors on Windows and confirm ddagrab captures the selected display.
+- **WIN-07** (MEDIUM): Fullscreen detection requires no WS_CAPTION, not just monitor-covering bounds. Windows test compiles here; human: maximize a browser on Windows and confirm Smart Mode does not start.
+- **WIN-08** (MEDIUM): Restart counter resets only after 30s healthy capture; nil-safe failure message. Windows test compiles here; human: force repeated immediate GPU-pipeline failures on Windows and confirm the recorder reaches Failed.
+- **CONC-03** (MEDIUM): Voice capture uses a cancelable child context so resampler failure cannot leak the WASAPI thread. Human: on Windows, force resampler failure and confirm no orphan capture thread remains.
+- **CONC-06** (MEDIUM): applySettings serialized by Core.applyMu. Human: change several settings rapidly and confirm no overlapping restarts/probes or duplicate hotkeys.
+- **CONC-07** (MEDIUM): Audio pipe cleanup drains Accept goroutines and avoids starting capture after cancellation. Human: repeatedly start/stop capture on Windows during device startup and check for hangs or orphan WASAPI threads.
+- **WIN-06** (MEDIUM): Async WAV buffers rotate through 8 mutex-protected slots. Human: trigger rapid overlapping save sounds on Windows and confirm no corruption or crash.
+- **EDGE-10** (MEDIUM): macOS restart budget resets after a 30s healthy session. Human: on macOS, let a capture run >30s then force four startup failures and confirm it retries instead of staying Failed.
+- **MAC-03** (MEDIUM): Unexpected SCK stream stop now emits error and exits for fast restart. Human: disrupt ScreenCaptureKit during capture (display sleep/wake) and confirm recovery without an 8s stall.
+- **WIN-04** (MEDIUM): Toast scale uses per-monitor DPI from GetDpiForMonitor. Windows test compiles here; human: on a mixed-DPI Windows setup, show toasts on each monitor and confirm consistent sizing.
+- **WIN-05** (MEDIUM): Display affinity success tracked and exposed to UI. Human: on Windows, force SetWindowDisplayAffinity to fail and confirm the UI stops claiming exclusion.
+- **WIN-09** (MEDIUM): RunAfterExit uses a temporary batch file to preserve quoting. Windows test compiles here; human: run an uninstall/relaunch with spaces in Program Files and confirm the cleanup command executes.
+- **WIN-10** (MEDIUM): Uninstall removes Snag.exe.old/.new and ignores them when deciding whether to delete app dir. Windows test compiles here; human: self-update then uninstall on Windows and confirm no Snag files remain.
+- **EDGE-04** (MEDIUM): Onboarding checks microphone === granted; mock updated. Human: on macOS with mic permission granted, confirm the optional mic card is hidden.
+- **EDGE-05** (MEDIUM): Onboarding offers Skip when FFmpeg is not ready on macOS. Human: launch a build without bundled FFmpeg and confirm onboarding can be completed.
+- **EDGE-14** (MEDIUM): Hotkey registration deferred until Wails event loop is running. Human: bind a conflicting system hotkey, launch Snag, and confirm the conflict is reported.
+- **FE-04** (MEDIUM): Viewer shortcuts skip focused interactive controls so Space/Enter work natively. Human: Tab to a button in the viewer and press Space; confirm the button activates instead of toggling playback.
+- **FE-05** (MEDIUM): Viewer shortcuts ignored while a dialog is open. Human: open a viewer dialog, press Escape, confirm only the dialog closes and the viewer stays open.
+- **FE-08** (MEDIUM): Context-menu trash action now confirms and toasts success. Human: use Move to Trash on a clip card and confirm cancel/success/failure paths.
+- **BUILD-06** (MEDIUM): Info.plist versions stamped from SNAG_VERSION via plutil. Human: build with SNAG_VERSION=vX.Y.Z and check Info.plist and About show X.Y.Z.
+- **BUILD-08** (MEDIUM): Installer build rejects missing/tiny Snag.exe payload. Human: on Windows, run build.bat with a 0-byte placeholder and confirm it fails before embedding.
+- **B-NET-10** (LOW): Update download/mount/stage paths made unique. Human: stage an update on Windows and macOS and confirm the swap and restart still work.
+- **BUILD-11** (LOW): macOS PR runs use read-only token; release job has scoped write permission. Human: open a PR and confirm the macOS workflow token has no write scope.
+- **BUILD-14** (LOW): Signing helper hardened; no trusted root installed. Human: run it on a Mac with SNAG_SIGN_PASS set and confirm keychain import works without a hardcoded CA.
+- **FE-06** (LOW): Viewer merges overlapping cuts before estimating kept duration. Human: add two overlapping cuts and verify the estimate matches the exported duration.
+- **FE-07** (LOW): Any cut now marks export as re-encoded in UI, matching backend canCopy. Human: add a cut outside the trim and confirm the UI no longer promises instant original quality.
+- **CONC-08** (LOW): cmd.Wait now waits for stdout feed to finish. Human: run a live macOS capture and save immediately after stopping; confirm the end of the clip is present.
+- **MAC-06** (LOW): App Nap assertion starts only after successful stream start. Human: force capture startup to fail on macOS and confirm no lingering latency-critical assertion (ps/pmset -g assertions).
+- **PERF-03** (LOW): WASAPI poll interval 10ms -> 50ms (100 -> 20 wakeups/s). Human: on Windows, verify audio continuity and sync during capture after the change.
+- **BUILD-15** (LOW): Font license texts copied into macOS Resources and Windows payload; README corrected. Human: inspect built DMG/installer for both license files.
+- **WIN-12** (LOW): Per-process audio toggle disabled below Windows 11 build 22000. Human: check the setting is disabled on Windows 10 and enabled on Windows 11.
