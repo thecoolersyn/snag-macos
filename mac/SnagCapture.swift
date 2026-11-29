@@ -425,7 +425,14 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
         // A CGWindowID targets one app window; SCK does the compositing on the
         // GPU, so this costs no CPU readback. 0 means capture the whole display.
         var filter: SCContentFilter
-        if options.windowID != 0, let window = content.windows.first(where: { $0.windowID == options.windowID }) {
+        if options.windowID != 0 {
+            // A missing window (minimised, moved to another Space or recreated)
+            // must not silently become a full-display capture containing other
+            // apps. Fail so the Go side can report the real reason and retry.
+            guard let window = content.windows.first(where: { $0.windowID == options.windowID }) else {
+                throw NSError(domain: "Snag", code: 6,
+                              userInfo: [NSLocalizedDescriptionKey: "capture window is no longer available"])
+            }
             // SCContentFilter(desktopIndependentWindow:) trips CoreGraphics'
             // lazy CGS_REQUIRE_INIT assertion unless CoreGraphics is touched
             // first. Querying the display list performs that initialisation.

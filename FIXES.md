@@ -14,7 +14,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | LIB-01 | HIGH | FIXED | 1d2cb75 | Quarantine unparsable index as library.json.corrupt-<unix>; block writes if quarantine fails. Test: TestOpenCorruptJSONPreservesOriginal. |
 | LIB-03 | HIGH | FIXED | 72ae101 | Log and retry failed index writes; dirty flag retained until a successful save. Test: TestPersistWriteFailureRetries. |
 | MAC-01 | HIGH | FIXED-UNVERIFIED | 50554c3 | Video frames stamped from SCK/VT sample PTS on a shared monotonic clock; selftest PTS deltas 2999-3001. Human: verify live capture A/V sync with ScreenCaptureKit. |
-| MAC-02 | HIGH | PENDING | — | Window capture silently degrades to full-display capture when the target window is not on screen |
+| MAC-02 | HIGH | FIXED-UNVERIFIED | b298192 | Window target missing now throws instead of full-display fallback. Human: select a window, move it to another Space/minimise it, save a clip and confirm an error rather than a desktop capture. |
 | REC-01 | HIGH | FIXED | b6a237d | Header() appended verbatim in Video(); PSI cadence test over frames 1-61. |
 | REC-03 | HIGH | FIXED | 5877f05 | Guard 1+ptr in parsePAT/parsePMT; malformed PSI packets are dropped. Test: TestMalformedPSIPointerField. |
 | CONC-01 | HIGH | FIXED | c4ece4a | Read r.last under r.mu in both Save implementations. Test: TestSaveLastNoRace (-race, darwin). |
