@@ -213,12 +213,12 @@ func (r *Recorder) stop() {
 	r.mu.Unlock()
 }
 
-func (r *Recorder) Restart() {
+func (r *Recorder) Restart() error {
 	r.mu.Lock()
 	running := r.state == Starting || r.state == Buffering
 	r.mu.Unlock()
 	if !running {
-		return
+		return nil
 	}
 	r.stop()
 	for i := 0; i < 50; i++ {
@@ -230,7 +230,16 @@ func (r *Recorder) Restart() {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+	r.mu.Lock()
+	s := r.state
+	r.mu.Unlock()
+	if s == Starting || s == Buffering {
+		// start() would silently no-op here; report the failure so the caller
+		// can retry on the next watchdog cycle instead of assuming recovery.
+		return errors.New("recorder did not stop in time; restart skipped")
+	}
 	r.start()
+	return nil
 }
 
 func (r *Recorder) Toggle() {
@@ -625,14 +634,16 @@ func loud(b []byte, src *source) bool {
 	}
 	switch src.cap.Format.SampleFmt {
 	case "f32le":
-		for i := 0; i+3 < len(b); i += 16 {
+		// Each f32 sample is 4 bytes; inspect every sample, not every fourth.
+		for i := 0; i+3 < len(b); i += 4 {
 			v := math.Float32frombits(binary.LittleEndian.Uint32(b[i:]))
 			if v > 0.03 || v < -0.03 {
 				return true
 			}
 		}
 	case "s16le":
-		for i := 0; i+1 < len(b); i += 8 {
+		// Each s16 sample is 2 bytes.
+		for i := 0; i+1 < len(b); i += 2 {
 			v := int16(binary.LittleEndian.Uint16(b[i:]))
 			if v > 1000 || v < -1000 {
 				return true

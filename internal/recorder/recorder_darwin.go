@@ -237,12 +237,12 @@ func (r *Recorder) stop() {
 	r.notify()
 }
 
-func (r *Recorder) Restart() {
+func (r *Recorder) Restart() error {
 	r.mu.Lock()
 	running := r.state == Starting || r.state == Buffering
 	r.mu.Unlock()
 	if !running {
-		return
+		return nil
 	}
 	r.stop()
 	for i := 0; i < 50; i++ {
@@ -254,7 +254,14 @@ func (r *Recorder) Restart() {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
+	r.mu.Lock()
+	s := r.state
+	r.mu.Unlock()
+	if s == Starting || s == Buffering {
+		return errors.New("recorder did not stop in time; restart skipped")
+	}
 	r.start()
+	return nil
 }
 
 func (r *Recorder) Toggle() {

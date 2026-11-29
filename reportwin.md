@@ -611,6 +611,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Use `i += 4` for f32le and `i += 2` for s16le (or compute RMS over all samples with a stride expressed in samples, not bytes).
 - **Windows Considerations:** WASAPI capture defaults to f32le 48 kHz stereo, so the current stride skips three of four floats.
 - **Verification:** Confirmed by source inspection; audio test not executed.
+- **Remediation Status:** FIXED - `loud()` now advances 4 bytes per f32le sample and 2 bytes per s16le sample, inspecting every sample. Verified: new `internal/recorder/loud_test.go` passes on Windows.
 
 ### [WIN-029] Recorder restart can silently no-op
 
@@ -627,6 +628,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Return an error when the state has not cleared, and have callers retry or force-stop.
 - **Windows Considerations:** FFmpeg process teardown on Windows can be slow when a named pipe still has a client; the 800 ms stop wait in `moveFFmpeg` shows this is known.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - `Restart()` now returns `error`, re-checks recorder state after the stop poll, and refuses to report success when the previous capture is still running; `recorder_darwin.go` keeps the same signature, and `core.go` logs the error via `restartRecorder()`. Verified: `go test ./internal/recorder/` and full non-installer suite pass on Windows; a forced >5 s FFmpeg teardown was not simulated in the headless environment.
 
 ### [WIN-032] FFmpeg Locate does not verify that the binary actually runs
 

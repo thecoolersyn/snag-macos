@@ -361,7 +361,7 @@ func (c *Core) probeTools(force bool) {
 	if st := c.rec.Status(); st.State == recorder.Buffering && s.Encoder == "auto" && anyHardware(encs) {
 		for _, e := range encs {
 			if e.Name == st.Encoder && !e.Hardware {
-				go c.rec.Restart()
+				go c.restartRecorder()
 				break
 			}
 		}
@@ -604,6 +604,12 @@ func (c *Core) registerHotkeys() {
 	}
 }
 
+func (c *Core) restartRecorder() {
+	if err := c.rec.Restart(); err != nil {
+		slog.Warn("recorder restart failed", "error", err)
+	}
+}
+
 // applySettings runs only on the settings worker goroutine, which gives it an
 // implicit serialization lock and guarantees ordered application.
 func (c *Core) applySettings(prev, next config.Settings) {
@@ -619,7 +625,7 @@ func (c *Core) applySettings(prev, next config.Settings) {
 		c.rec.SetBufferSeconds(next.BufferSeconds)
 	}
 	if prev.CaptureKey() != next.CaptureKey() {
-		go c.rec.Restart()
+		go c.restartRecorder()
 	}
 	if prev.LaunchOnStartup != next.LaunchOnStartup {
 		if next.LaunchOnStartup {
