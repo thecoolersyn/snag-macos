@@ -96,7 +96,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-LIB-08 | LOW | FIXED | 857d88f | dropFiles globs all waveform caches, not just tracks 0-3. Test: TestDropFilesRemovesAllWaveformCaches. |
 | B-REC-06 | LOW | FIXED | 2493ff7 | Feed slides past false sync bytes instead of discarding 188 bytes. Test: TestFeedRecoversFromFalseSyncByte. |
 | EDGE-08 | LOW | FIXED | 079ea69 | Settings store merges unknown raw JSON keys on save. Test: TestSetPreservesUnknownSettings. |
-| FE-06 | LOW | PENDING | — | Overlapping cuts are double-counted in the editor's "kept" length / size estimate |
+| FE-06 | LOW | FIXED-UNVERIFIED | 910f5c0 | Viewer merges overlapping cuts before estimating kept duration. Human: add two overlapping cuts and verify the estimate matches the exported duration. |
 | FE-07 | LOW | PENDING | — | UI "instant, original quality" claim disagrees with backend when cuts lie outside the trim range |
 | FFMPEG-03 | LOW | PENDING | — | Merge output name is not sanitized — path traversal / nested path written outside Exports |
 | FFMPEG-05 | LOW | PENDING | — | FFmpeg extraction leaves `.part` temp files behind on disk-full / copy error |

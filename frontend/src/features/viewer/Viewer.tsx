@@ -18,6 +18,25 @@ import { ExportPanel, defaultDraft, needsEncode, type Draft } from "./ExportPane
 import { Timeline } from "./Timeline";
 import { trashLabel, pasteKeys } from "@/lib/platform";
 
+// Overlapping cuts must be counted once, matching the backend's union of cuts.
+function mergedIntervalLength(cuts: [number, number][]): number {
+  const sorted = cuts.filter(([a, b]) => b > a).sort((x, y) => x[0] - y[0]);
+  let total = 0;
+  let current: [number, number] | null = null;
+  for (const [a, b] of sorted) {
+    if (!current) {
+      current = [a, b];
+    } else if (a <= current[1]) {
+      current[1] = Math.max(current[1], b);
+    } else {
+      total += current[1] - current[0];
+      current = [a, b];
+    }
+  }
+  if (current) total += current[1] - current[0];
+  return total;
+}
+
 function CropOverlay({ video, cropX, onChange }: { video: HTMLVideoElement | null; cropX: number; onChange: (v: number) => void }) {
   const [box, setBox] = useState({ x: 0, y: 0, w: 0, h: 0 });
   const dragging = useRef<{ start: number; from: number } | null>(null);
@@ -237,7 +256,7 @@ export function Viewer({ id }: { id: string }) {
   const volumesChanged = mix.some((m) => !m.muted && Math.abs(m.volume - 1) > 0.01);
   const mixed = draft.mixAudio && mix.filter((m) => !m.muted).length > 1;
   const encode = needsEncode(draft, mixed, volumesChanged, cuts.some((c) => c[1] > inOut[0] && c[0] < inOut[1]));
-  const removed = cuts.reduce((a, c) => a + Math.max(0, Math.min(c[1], inOut[1]) - Math.max(c[0], inOut[0])), 0);
+  const removed = mergedIntervalLength(cuts.map((c) => [Math.max(c[0], inOut[0]), Math.min(c[1], inOut[1])] as [number, number]));
   const kept = Math.max(0, inOut[1] - inOut[0] - removed);
   const previewJob = previewId ? jobs.find((j) => j.id === previewId) : undefined;
 
