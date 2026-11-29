@@ -141,3 +141,20 @@ func TestScanKeepsClipsOnUnavailableVolume(t *testing.T) {
 		t.Fatalf("clip metadata was lost while the volume was unavailable: %+v, ok=%v", c, ok)
 	}
 }
+
+func TestOutputProducedRequiresFile(t *testing.T) {
+	dir := t.TempDir()
+	missing := filepath.Join(dir, "thumb.jpg")
+	if outputProduced(nil, missing) {
+		t.Fatal("exit code 0 with no output file was reported as generated")
+	}
+	if err := os.WriteFile(missing, []byte("jpeg"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !outputProduced(nil, missing) {
+		t.Fatal("a non-empty output file was not recognized")
+	}
+	if outputProduced(errors.New("ffmpeg failed"), missing) {
+		t.Fatal("a failed command was reported as generated")
+	}
+}

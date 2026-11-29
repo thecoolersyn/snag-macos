@@ -322,13 +322,23 @@ func (l *Library) worker() {
 					cur.Tracks = c.Tracks
 				}
 			}
-			cur.Thumb = thumbErr == nil
-			cur.Sprite = spriteErr == nil
+			cur.Thumb = outputProduced(thumbErr, l.ThumbPath(id))
+			cur.Sprite = outputProduced(spriteErr, l.SpritePath(id))
 			cur.Frames = frames
 		}
 		l.mu.Unlock()
 		l.changed()
 	}
+}
+
+// outputProduced requires both a clean ffmpeg exit and a non-empty output
+// file: some encoders exit 0 without writing anything (disk full, no frames).
+func outputProduced(err error, path string) bool {
+	if err != nil {
+		return false
+	}
+	st, statErr := os.Stat(path)
+	return statErr == nil && st.Size() > 0
 }
 
 type Patch struct {
