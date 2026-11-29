@@ -509,9 +509,9 @@ wait:
 func (r *Recorder) AddMark() bool { return r.ring.AddMark() }
 
 func (r *Recorder) Save(seconds int) (SaveResult, error) {
+	r.mu.Lock()
 	tracks := append([]string(nil), r.tracks...)
 	codec := r.spec.Encoder
-	r.mu.Lock()
 	session := r.session
 	last := r.last
 	r.mu.Unlock()
