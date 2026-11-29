@@ -491,6 +491,7 @@ func sweepStaging(clipsDir string) int {
 }
 
 func (c *Core) shutdown() {
+	platform.Current().CloseOverlay()
 	c.closeApplyWorker()
 	// Hotkeys run saves in goroutines; give an in-flight remux a bounded chance
 	// to finish so it does not leave a staging .ts with no clip.
@@ -511,7 +512,7 @@ func (c *Core) shutdown() {
 		cancel()
 	}
 	c.cancel()
-	c.rec.Stop()
+	c.rec.Close()
 	time.Sleep(200 * time.Millisecond)
 }
 

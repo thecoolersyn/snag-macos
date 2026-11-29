@@ -50,6 +50,7 @@ func (runtimeImpl) Popup() Popup           { return popupImpl{} }
 func (runtimeImpl) Secrets() Secrets       { return secretsImpl{} }
 func (runtimeImpl) Trash() Trash           { return trashImpl{} }
 func (runtimeImpl) Clipboard() Clipboard   { return clipboardImpl{} }
+func (runtimeImpl) CloseOverlay()          {} // macOS overlays are owned by Wails
 
 // bundleIdentity reports which on-disk Snag.app this process came from and
 // how it is signed, so users can pick the right entry among old TCC rows.

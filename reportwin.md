@@ -282,6 +282,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Copy the buffer per call and free it on completion (or use `SND_SYNC` on a dedicated goroutine), or maintain a reference-counted pool keyed by `PlaySound` completion.
 - **Windows Considerations:** `PlaySoundW` with `SND_MEMORY` requires the buffer to remain valid for the whole playback; this is a documented Win32 requirement.
 - **Verification:** Confirmed code path; the crash outcome could not be exercised without an interactive Windows desktop.
+- **Remediation Status:** FIXED - `PlayWav` now clones each cue and plays it with `SND_MEMORY|SND_SYNC` on its own goroutine, keeping the buffer alive for the whole call; the eight-slot rotating cache of caller-owned slices is gone. Verified: `go build`, `go vet` and `go test` pass on Windows, including a concurrent-cue regression test. Audible output was not verified headless.
 
 ### [WIN-006] Overlay font resources and message loop are never released
 
@@ -298,6 +299,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Retain the handles in package state and remove them on a shutdown hook; post `WM_QUIT` to the overlay window from `core.shutdown`.
 - **Windows Considerations:** GDI object leaks are per-process and can hit the 10,000-handle quota only if repeated; still worth cleaning up.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - the overlay thread records its thread ID, retains the `AddFontMemResourceEx` handles and releases them when its message loop ends; `winapi.StopOverlay()` posts `WM_QUIT` and waits, and is called from `core.shutdown` via the new `platform.Runtime.CloseOverlay()` capability (no-op on macOS). Verified: `go build`, `go vet` and `go test` pass on Windows; live GDI-handle counting requires a desktop session.
 
 ### [WIN-008] Local media server has no shutdown path
 
@@ -348,6 +350,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Add a context to `NewRing` and select on `ctx.Done()` in `diskWriter`, called from `core.shutdown`.
 - **Windows Considerations:** Disk writer handles `.snag-buffer/seg-*.ts`; ensure in-flight writes finish before exit to avoid orphan segments.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - `Ring` owns a cancellable context and `Close()` (idempotent) cancels it, closes the queue and waits for the writer; `Recorder.Close()` calls it and `core.shutdown` uses that instead of `Stop()`. Verified: `go build`, `go vet` and `go test` pass on Windows, with new idempotent-close and post-close-write tests.
 
 ### [WIN-025] Library worker goroutine never stops
 
@@ -494,6 +497,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Block on the queue with context cancellation instead of synchronous I/O under the lock, or use a small unbounded spill list protected by the same lock.
 - **Windows Considerations:** `.snag-buffer` is marked hidden via `hideFile`; slow removable drives are a realistic Windows scenario.
 - **Verification:** Confirmed by source inspection; no disk-throttling test performed.
+- **Remediation Status:** FIXED - the `os.WriteFile` fallback under `r.mu` is gone: a `queueDiskWrite` helper increments the WaitGroup before a context-cancellable send, so a full queue back-pressures the feed path without doing disk I/O under the lock; shutdown is logged rather than silently dropping data. Verified: `go build`, `go vet` and `go test` pass on Windows, with new close/queue tests. Slow-disk latency was not measured headless.
 
 ---
 

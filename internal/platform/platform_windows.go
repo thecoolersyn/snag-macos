@@ -33,6 +33,7 @@ func (runtimeImpl) Popup() Popup           { return popupImpl{} }
 func (runtimeImpl) Secrets() Secrets       { return secretsImpl{} }
 func (runtimeImpl) Trash() Trash           { return trashImpl{} }
 func (runtimeImpl) Clipboard() Clipboard   { return clipboardImpl{} }
+func (runtimeImpl) CloseOverlay()          { winapi.StopOverlay() }
 
 type captureImpl struct{}
 

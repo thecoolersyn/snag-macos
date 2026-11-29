@@ -2,6 +2,7 @@ package tsbuf
 
 import (
 	"bufio"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -56,6 +57,9 @@ type Ring struct {
 	orphans  []*segment
 	diskQ    chan diskWrite
 	diskWG   sync.WaitGroup
+	diskCtx  context.Context
+	diskCancel context.CancelFunc
+	diskOnce sync.Once
 }
 
 func (r *Ring) SetDisk(dir string) {
@@ -83,14 +87,41 @@ func (r *Ring) drop(s *segment) {
 }
 
 func NewRing(maxDur time.Duration) *Ring {
+	ctx, cancel := context.WithCancel(context.Background())
 	r := &Ring{maxDur: maxDur, pmtPID: -1, vidPID: -1, lastPTS: -1, firstPTS: -1,
-		diskQ: make(chan diskWrite, 256)}
+		diskQ: make(chan diskWrite, 256), diskCtx: ctx, diskCancel: cancel}
 	go r.diskWriter()
 	return r
 }
 
 // FlushDisk waits for queued segment writes. Feed and Snapshot already do this.
 func (r *Ring) FlushDisk() { r.diskWG.Wait() }
+
+// Close stops the disk writer and releases its resources. It is idempotent.
+func (r *Ring) Close() {
+	r.diskOnce.Do(func() {
+		r.mu.Lock()
+		r.diskCancel()
+		close(r.diskQ)
+		r.mu.Unlock()
+		r.diskWG.Wait()
+	})
+}
+
+// queueDiskWrite hands a segment to the writer. Back-pressure blocks on the
+// queue (with cancellation) instead of doing synchronous disk I/O under r.mu.
+func (r *Ring) queueDiskWrite(w diskWrite) bool {
+	// Add before the send: the writer may finish (and call Done) immediately.
+	r.diskWG.Add(1)
+	select {
+	case r.diskQ <- w:
+		return true
+	case <-r.diskCtx.Done():
+		r.diskWG.Done()
+		slog.Warn("buffer segment write skipped while shutting down", "path", w.name)
+		return false
+	}
+}
 
 func (r *Ring) diskWriter() {
 	for w := range r.diskQ {
@@ -273,15 +304,10 @@ func (r *Ring) startSegment(pts int64) {
 			name := filepath.Join(r.disk, fmt.Sprintf("seg-%08d.ts", r.seq))
 			// Disk I/O must not happen while r.mu is held: a slow or removable
 			// volume would stall the capture feed. Queue the write instead.
-			r.diskWG.Add(1)
-			select {
-			case r.diskQ <- diskWrite{name: name, data: done.data}:
+			// Back-pressure waits for the writer instead of performing disk
+			// I/O while r.mu is held. A slow volume can no longer stall Feed.
+			if r.queueDiskWrite(diskWrite{name: name, data: done.data}) {
 				done.file, done.data = name, nil
-			default:
-				r.diskWG.Done()
-				if err := os.WriteFile(name, done.data, 0o644); err == nil {
-					done.file, done.data = name, nil
-				}
 			}
 		}
 		r.segs = append(r.segs, done)

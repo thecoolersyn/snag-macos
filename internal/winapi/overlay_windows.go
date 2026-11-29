@@ -27,6 +27,8 @@ var (
 	procTranslateMessage         = user32.NewProc("TranslateMessage")
 	procDispatchMessageW         = user32.NewProc("DispatchMessageW")
 	procPostMessageW             = user32.NewProc("PostMessageW")
+	procPostThreadMessageW       = user32.NewProc("PostThreadMessageW")
+	procGetCurrentThreadId       = kernel32.NewProc("GetCurrentThreadId")
 	procShowWindow               = user32.NewProc("ShowWindow")
 	procSetTimer                 = user32.NewProc("SetTimer")
 	procKillTimer                = user32.NewProc("KillTimer")
@@ -46,13 +48,15 @@ var (
 	procSetBkMode            = gdi32.NewProc("SetBkMode")
 	procCreateCompatibleDC   = gdi32.NewProc("CreateCompatibleDC")
 	procCreateDIBSection     = gdi32.NewProc("CreateDIBSection")
-	procAddFontMemResourceEx = gdi32.NewProc("AddFontMemResourceEx")
-	procGdiFlush             = gdi32.NewProc("GdiFlush")
+	procAddFontMemResourceEx   = gdi32.NewProc("AddFontMemResourceEx")
+	procRemoveFontMemResourceEx = gdi32.NewProc("RemoveFontMemResourceEx")
+	procGdiFlush               = gdi32.NewProc("GdiFlush")
 )
 
 const (
 	wmTimer     = 0x0113
 	wmNCHitTest = 0x0084
+	wmQuit      = 0x0012
 	wmApp       = 0x8000
 
 	wsPopup         = 0x80000000
@@ -141,9 +145,12 @@ var (
 	// (and a torn read on 32-bit) even though startOverlay signals readiness
 	// with a channel.
 	ovHwnd atomic.Uintptr
-	ovMu    sync.Mutex
-	ovState toast
-	ovScale = 1.0
+	// Set once by the overlay thread; StopOverlay uses it to post WM_QUIT.
+	ovThreadID atomic.Uintptr
+	ovLoopDone = make(chan struct{})
+	ovMu       sync.Mutex
+	ovState    toast
+	ovScale    = 1.0
 	ovProc  = syscall.NewCallback(overlayProc)
 
 	// overlay thread only
@@ -353,13 +360,27 @@ func startOverlay() {
 	ready := make(chan struct{})
 	go func() {
 		runtime.LockOSThread()
+		defer close(ovLoopDone)
+		tid, _, _ := procGetCurrentThreadId.Call()
+		ovThreadID.Store(tid)
+		// Keep the in-memory font handles so the overlay thread can release
+		// them on shutdown instead of leaking them for the process lifetime.
+		var fonts []uintptr
+		defer func() {
+			for _, h := range fonts {
+				procRemoveFontMemResourceEx.Call(h)
+			}
+		}()
 		if dpi, _, _ := procGetDpiForSystem.Call(); dpi > 0 {
 			ovScale = float64(dpi) / 96
 		}
 		// process-private, nothing is installed
 		for _, f := range [][]byte{fontSemibold, fontRegular} {
 			var n uint32
-			procAddFontMemResourceEx.Call(uintptr(unsafe.Pointer(&f[0])), uintptr(len(f)), 0, uintptr(unsafe.Pointer(&n)))
+			h, _, _ := procAddFontMemResourceEx.Call(uintptr(unsafe.Pointer(&f[0])), uintptr(len(f)), 0, uintptr(unsafe.Pointer(&n)))
+			if h != 0 {
+				fonts = append(fonts, h)
+			}
 		}
 		inst, _, _ := procGetModuleHandleW.Call(0)
 		name, _ := syscall.UTF16PtrFromString("SnagToast")
@@ -392,6 +413,21 @@ func startOverlay() {
 		}
 	}()
 	<-ready
+}
+
+// StopOverlay ends the overlay message loop and releases its GDI resources.
+// It is safe to call even when no toast was ever shown.
+func StopOverlay() {
+	tid := ovThreadID.Load()
+	if tid == 0 {
+		return
+	}
+	procPostThreadMessageW.Call(tid, wmQuit, 0, 0)
+	select {
+	case <-ovLoopDone:
+	case <-time.After(2 * time.Second):
+		slog.Warn("toast overlay did not stop in time")
+	}
 }
 
 func post(t toast) {

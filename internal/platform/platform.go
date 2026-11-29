@@ -125,6 +125,8 @@ type Runtime interface {
 	Secrets() Secrets
 	Trash() Trash
 	Clipboard() Clipboard
+	// CloseOverlay releases platform UI resources created on their own threads.
+	CloseOverlay()
 }
 
 // Current returns the build's platform implementation.

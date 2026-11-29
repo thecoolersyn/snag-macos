@@ -222,6 +222,9 @@ func (r *Recorder) Stop() {
 	r.stop()
 }
 
+// Close releases the ring's disk writer. Call only at shutdown.
+func (r *Recorder) Close() { r.Stop(); r.ring.Close() }
+
 func (r *Recorder) stop() {
 	r.mu.Lock()
 	r.want = false

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
@@ -255,23 +256,18 @@ func Recycle(paths ...string) error {
 	return nil
 }
 
-var (
-	soundMu   sync.Mutex
-	soundKeep [8][]byte
-	soundNext int
-)
-
-// SND_ASYNC keeps reading the buffer after we return. Rotate through several
-// slots so a second cue cannot replace a buffer still being played.
+// PlaySound with SND_MEMORY reads the buffer until playback finishes. Give
+// each cue its own copy and play it synchronously on a dedicated goroutine:
+// the goroutine keeps that copy reachable for the whole call, so no rotating
+// cache of caller-owned slices (and no aliasing across concurrent cues) is
+// needed. SND_SYNC is the default (flag 0), so no SND_ASYNC bit is set.
 func PlayWav(wav []byte) {
 	if len(wav) == 0 {
 		return
 	}
-	soundMu.Lock()
-	soundKeep[soundNext] = wav
-	idx := soundNext
-	soundNext = (soundNext + 1) % len(soundKeep)
-	buf := &soundKeep[idx]
-	soundMu.Unlock()
-	procPlaySoundW.Call(uintptr(unsafe.Pointer(&(*buf)[0])), 0, 0x0004|0x0001|0x0002)
+	go func() {
+		buf := append([]byte(nil), wav...)
+		procPlaySoundW.Call(uintptr(unsafe.Pointer(&buf[0])), 0, 0x0004|0x0002)
+		runtime.KeepAlive(buf)
+	}()
 }
