@@ -247,10 +247,23 @@ func Recycle(paths ...string) error {
 	return nil
 }
 
-var soundKeep []byte
+var (
+	soundMu   sync.Mutex
+	soundKeep [8][]byte
+	soundNext int
+)
 
-// SND_ASYNC keeps reading the buffer after we return
+// SND_ASYNC keeps reading the buffer after we return. Rotate through several
+// slots so a second cue cannot replace a buffer still being played.
 func PlayWav(wav []byte) {
-	soundKeep = wav
-	procPlaySoundW.Call(uintptr(unsafe.Pointer(&soundKeep[0])), 0, 0x0004|0x0001|0x0002)
+	if len(wav) == 0 {
+		return
+	}
+	soundMu.Lock()
+	soundKeep[soundNext] = wav
+	idx := soundNext
+	soundNext = (soundNext + 1) % len(soundKeep)
+	buf := &soundKeep[idx]
+	soundMu.Unlock()
+	procPlaySoundW.Call(uintptr(unsafe.Pointer(&(*buf)[0])), 0, 0x0004|0x0001|0x0002)
 }
