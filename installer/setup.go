@@ -331,6 +331,14 @@ func (s *SetupService) Uninstall(o UninstallOptions) error {
 	return nil
 }
 
+// installerOwnedFile lists files that may remain after removing Snag.exe
+// without meaning the user put other data in the app directory.
+func installerOwnedFile(name string) bool {
+	return strings.EqualFold(name, "Uninstall Snag.exe") ||
+		strings.EqualFold(name, "Snag.exe.old") ||
+		strings.EqualFold(name, "Snag.exe.new")
+}
+
 func (s *SetupService) uninstallNow(o UninstallOptions) {
 	s.emit(Progress{Step: "files", Pct: 0.1, Note: "Closing Snag"})
 	winapi.CloseProcess("Snag.exe")
@@ -383,10 +391,14 @@ func (s *SetupService) uninstallNow(o UninstallOptions) {
 	s.emit(Progress{Step: "register", Pct: 0.9, Note: "Removing Snag"})
 	if appDir != "" {
 		os.Remove(filepath.Join(appDir, "Snag.exe"))
+		// Update swaps leave these behind; removing them avoids a partial
+		// uninstall and a stale executable in the app folder.
+		os.Remove(filepath.Join(appDir, "Snag.exe.old"))
+		os.Remove(filepath.Join(appDir, "Snag.exe.new"))
 		ours := true
 		if entries, err := os.ReadDir(appDir); err == nil {
 			for _, e := range entries {
-				if !strings.EqualFold(e.Name(), "Uninstall Snag.exe") {
+				if !installerOwnedFile(e.Name()) {
 					ours = false
 				}
 			}
