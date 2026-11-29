@@ -354,5 +354,6 @@ func RunAfterExit(a AfterExitAction) error {
 		return errors.New("unknown after-exit action")
 	}
 	script := fmt.Sprintf("while kill -0 %d 2>/dev/null; do sleep 0.1; done", os.Getpid())
-	return helper.StartDetached(exec.Command("sh", "-c", script+" \"$@\"", "sh", argv...))
+	args := append([]string{"-c", script + ` "$@"`, "sh"}, argv...)
+	return helper.StartDetached(exec.Command("sh", args...))
 }

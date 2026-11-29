@@ -56,6 +56,8 @@ type Ring struct {
 	seq      int
 	orphans  []*segment
 	diskQ    chan diskWrite
+	diskMu   sync.Mutex // guards send/close of diskQ
+	diskClosed bool
 	diskWG   sync.WaitGroup
 	diskCtx  context.Context
 	diskCancel context.CancelFunc
@@ -100,10 +102,11 @@ func (r *Ring) FlushDisk() { r.diskWG.Wait() }
 // Close stops the disk writer and releases its resources. It is idempotent.
 func (r *Ring) Close() {
 	r.diskOnce.Do(func() {
-		r.mu.Lock()
+		r.diskMu.Lock()
+		r.diskClosed = true
 		r.diskCancel()
 		close(r.diskQ)
-		r.mu.Unlock()
+		r.diskMu.Unlock()
 		r.diskWG.Wait()
 	})
 }
@@ -113,10 +116,19 @@ func (r *Ring) Close() {
 func (r *Ring) queueDiskWrite(w diskWrite) bool {
 	// Add before the send: the writer may finish (and call Done) immediately.
 	r.diskWG.Add(1)
+	r.diskMu.Lock()
+	if r.diskClosed {
+		r.diskMu.Unlock()
+		r.diskWG.Done()
+		slog.Warn("buffer segment write skipped after disk writer closed", "path", w.name)
+		return false
+	}
 	select {
 	case r.diskQ <- w:
+		r.diskMu.Unlock()
 		return true
 	case <-r.diskCtx.Done():
+		r.diskMu.Unlock()
 		r.diskWG.Done()
 		slog.Warn("buffer segment write skipped while shutting down", "path", w.name)
 		return false
