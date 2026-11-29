@@ -1,9 +1,11 @@
 package config
 
 import (
+	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -80,5 +82,62 @@ func TestSafeName(t *testing.T) {
 	}
 	if got := SafeName("..."); got != "Clip" {
 		t.Fatalf("SafeName empty = %q", got)
+	}
+}
+
+func TestWriteFileAtomicIgnoresStaleTemp(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "settings.json")
+	if err := os.Mkdir(path+".tmp", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteFileAtomic(path, []byte(`{"ok":true}`)); err != nil {
+		t.Fatalf("a stale .tmp file blocked the write: %v", err)
+	}
+	b, err := os.ReadFile(path)
+	if err != nil || strings.TrimSpace(string(b)) != `{"ok":true}` {
+		t.Fatalf("settings.json = %q, %v", b, err)
+	}
+}
+
+func TestWriteFileAtomicConcurrent(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "library.json")
+	payloads := [][]byte{
+		[]byte(`[{"id":"aaaa"}]`),
+		[]byte(`[{"id":"bbbb"}]`),
+		[]byte(`[{"id":"cccc"}]`),
+	}
+	var wg sync.WaitGroup
+	for _, p := range payloads {
+		p := p
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; i < 100; i++ {
+				if err := WriteFileAtomic(path, p); err != nil {
+					t.Errorf("write: %v", err)
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	valid := false
+	for _, p := range payloads {
+		if string(b) == string(p) {
+			valid = true
+		}
+	}
+	if !valid {
+		t.Fatalf("final file is a mix of concurrent writes: %q", b)
+	}
+	files, _ := filepath.Glob(filepath.Join(dir, "*.tmp"))
+	if len(files) != 0 {
+		t.Fatalf("temporary files left behind: %q", files)
 	}
 }

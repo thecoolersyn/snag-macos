@@ -56,7 +56,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | WIN-02 | MEDIUM | PENDING | — | Stale saved monitor index passed to ddagrab after MonitorAt() fallback |
 | WIN-07 | MEDIUM | PENDING | — | Fullscreen detection treats any monitor-covering window as a game |
 | WIN-08 | MEDIUM | PENDING | — | Restart limit never trips when ffmpeg emits at least one frame |
-| B-LIB-07 | MEDIUM | PENDING | — | Fixed `.tmp` filename plus non-serialized persists allow two writers to corrupt the index |
+| B-LIB-07 | MEDIUM | FIXED | 96f5648 | Unique CreateTemp names + package-wide write mutex + serialized Library.persist. Tests: TestWriteFileAtomicIgnoresStaleTemp, TestWriteFileAtomicConcurrent. |
 | B-LIB-09 | MEDIUM | PENDING | — | Storage-budget pruning deletes source files without accounting for in-flight jobs or thumbnail work |
 | B-MAC-10 | MEDIUM | PENDING | — | Immediate Start after Stop can be swallowed by the recorder state race |
 | CONC-03 | MEDIUM | PENDING | — | Voice-trigger capture thread leaked when resampler setup fails |

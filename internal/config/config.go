@@ -319,12 +319,27 @@ func (st *Store) Set(s Settings) (Settings, error) {
 	return s, nil
 }
 
+// atomicWriteMu serializes atomic writes: a rename that lands after a newer
+// write must not replace it with stale data.
+var atomicWriteMu sync.Mutex
+
 func WriteFileAtomic(path string, data []byte) error {
+	atomicWriteMu.Lock()
+	defer atomicWriteMu.Unlock()
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	defer os.Remove(tmp)
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)

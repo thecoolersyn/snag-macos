@@ -55,6 +55,7 @@ type Clip struct {
 
 type Library struct {
 	mu          sync.Mutex
+	saveMu      sync.Mutex
 	dataDir     string
 	path        string
 	foldersPath string
@@ -143,6 +144,8 @@ func (l *Library) changed() {
 }
 
 func (l *Library) persist() {
+	l.saveMu.Lock()
+	defer l.saveMu.Unlock()
 	l.mu.Lock()
 	if l.saveBlocked {
 		l.mu.Unlock()
