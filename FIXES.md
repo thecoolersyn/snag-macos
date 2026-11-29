@@ -87,7 +87,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | BUILD-07 | MEDIUM | BLOCKED | 9fa67b1 | See ledger: needs Developer ID/notary credentials. |
 | BUILD-08 | MEDIUM | FIXED-UNVERIFIED | c03a76d | Installer build rejects missing/tiny Snag.exe payload. Human: on Windows, run build.bat with a 0-byte placeholder and confirm it fails before embedding. |
 | BUILD-12 | MEDIUM | BLOCKED | 10b34ed | See ledger: needs protected GitHub environment/reviewers. |
-| B-NET-10 | LOW | PENDING | — | Updater checksum verification and file swap use predictable temp paths with a same-user TOCTOU window |
+| B-NET-10 | LOW | FIXED-UNVERIFIED | 1ef60b2 | Update download/mount/stage paths made unique. Human: stage an update on Windows and macOS and confirm the swap and restart still work. |
 | BUILD-10 | LOW | FIXED | 3e73b8b | All workflow actions pinned to commit SHAs with version comments. Verified YAML parse and no mutable @vN tags. |
 | BUILD-11 | LOW | FIXED-UNVERIFIED | 2777e84 | macOS PR runs use read-only token; release job has scoped write permission. Human: open a PR and confirm the macOS workflow token has no write scope. |
 | BUILD-14 | LOW | FIXED-UNVERIFIED | 9b460a4 | Signing helper hardened; no trusted root installed. Human: run it on a Mac with SNAG_SIGN_PASS set and confirm keychain import works without a hardcoded CA. |

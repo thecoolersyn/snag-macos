@@ -91,7 +91,11 @@ func (c *Core) fetchAndApply() (string, error) {
 	if err := os.MkdirAll(tmpDir, 0o755); err != nil {
 		return rel.Tag, err
 	}
-	dmg := filepath.Join(tmpDir, "Snag-update.dmg")
+	f, err := os.CreateTemp(tmpDir, "Snag-update-*.dmg")
+	if err != nil {
+		return rel.Tag, err
+	}
+	dmg := f.Name()
 	req, err = http.NewRequestWithContext(ctx, "GET", asset.URL, nil)
 	if err != nil {
 		return rel.Tag, err
@@ -105,10 +109,6 @@ func (c *Core) fetchAndApply() (string, error) {
 	if resp.StatusCode != 200 {
 		return rel.Tag, fmt.Errorf("download answered %s", resp.Status)
 	}
-	f, err := os.Create(dmg)
-	if err != nil {
-		return rel.Tag, err
-	}
 	h := sha256.New()
 	_, err = io.Copy(io.MultiWriter(f, h), resp.Body)
 	f.Close()
@@ -121,8 +121,12 @@ func (c *Core) fetchAndApply() (string, error) {
 		return rel.Tag, errors.New("the download didn't match its checksum, skipped it")
 	}
 
-	mount := filepath.Join(tmpDir, "mount")
-	os.MkdirAll(mount, 0o755)
+	mount, err := os.MkdirTemp(tmpDir, "mount-")
+	if err != nil {
+		os.Remove(dmg)
+		return rel.Tag, err
+	}
+	defer os.RemoveAll(mount)
 	if out, err := exec.CommandContext(ctx, "hdiutil", "attach", "-nobrowse", "-mountpoint", mount, dmg).CombinedOutput(); err != nil {
 		os.Remove(dmg)
 		return rel.Tag, fmt.Errorf("mount update: %w: %s", err, out)
@@ -131,7 +135,7 @@ func (c *Core) fetchAndApply() (string, error) {
 		exec.Command("hdiutil", "detach", mount, "-quiet").Run()
 		os.Remove(dmg)
 	}()
-	staged := app + ".new"
+	staged := fmt.Sprintf("%s.new-%d", app, time.Now().UnixNano())
 	os.RemoveAll(staged)
 	if out, err := exec.Command("cp", "-R", filepath.Join(mount, "Snag.app"), staged).CombinedOutput(); err != nil {
 		return rel.Tag, fmt.Errorf("stage update: %w: %s", err, out)

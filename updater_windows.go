@@ -73,7 +73,11 @@ func (c *Core) fetchAndApply() (string, error) {
 		return rel.Tag, err
 	}
 	exe, _ = filepath.EvalSymlinks(exe)
-	tmp := exe + ".new"
+	f, err := os.CreateTemp(filepath.Dir(exe), ".snag-update-*.new")
+	if err != nil {
+		return rel.Tag, fmt.Errorf("can't write next to Snag.exe: %w", err)
+	}
+	tmp := f.Name()
 	req, err = http.NewRequestWithContext(ctx, "GET", exeAsset.URL, nil)
 	if err != nil {
 		return rel.Tag, err
@@ -86,10 +90,6 @@ func (c *Core) fetchAndApply() (string, error) {
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
 		return rel.Tag, fmt.Errorf("download answered %s", resp.Status)
-	}
-	f, err := os.Create(tmp)
-	if err != nil {
-		return rel.Tag, fmt.Errorf("can't write next to Snag.exe: %w", err)
 	}
 	h := sha256.New()
 	_, err = io.Copy(io.MultiWriter(f, h), resp.Body)
