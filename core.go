@@ -38,6 +38,7 @@ type Core struct {
 	media   *mediaserver.Server
 
 	mu         sync.Mutex
+	saveWG     sync.WaitGroup
 	win        *application.WebviewWindow
 	tray       *application.SystemTray
 	trayToggle *application.MenuItem
@@ -110,6 +111,7 @@ func newCore(dataDir string) (*Core, error) {
 		},
 	})
 	c.lib = library.Open(dataDir, c.Tools, func() { c.emit("clips:changed", nil) })
+	sweepStaging(store.Get().ClipsDir)
 	c.jobs = jobs.New(jobs.Deps{
 		Tools:       c.Tools,
 		Encoders:    c.Encoders,
@@ -368,7 +370,34 @@ func smartModeActive(s config.Settings) bool {
 	return runtime.GOOS == "windows" && s.SmartMode
 }
 
+// sweepStaging removes staging .ts files left by a save interrupted by a quit
+// or crash; Scan only imports finished videos, so they would linger forever.
+func sweepStaging(clipsDir string) int {
+	removed := 0
+	for _, pattern := range []string{
+		filepath.Join(clipsDir, ".snag-*.ts"),
+		filepath.Join(clipsDir, "*", ".snag-*.ts"),
+	} {
+		files, _ := filepath.Glob(pattern)
+		for _, f := range files {
+			if err := os.Remove(f); err == nil {
+				removed++
+			}
+		}
+	}
+	return removed
+}
+
 func (c *Core) shutdown() {
+	// Hotkeys run saves in goroutines; give an in-flight remux a bounded chance
+	// to finish so it does not leave a staging .ts with no clip.
+	done := make(chan struct{})
+	go func() { c.saveWG.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(3 * time.Second):
+		slog.Warn("shutdown: a save was still running after 3s")
+	}
 	c.lib.Close()
 	c.cancel()
 	c.rec.Stop()
@@ -391,6 +420,8 @@ func (c *Core) saveFull()  { c.saveClip(c.store.Get().BufferSeconds) }
 func (c *Core) saveShort() { c.saveClip(c.store.Get().ShortSeconds) }
 
 func (c *Core) saveClip(seconds int) {
+	c.saveWG.Add(1)
+	defer c.saveWG.Done()
 	s := c.store.Get()
 	res, err := c.rec.Save(seconds)
 	if err != nil {
