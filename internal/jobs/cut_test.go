@@ -83,3 +83,10 @@ func TestTrailingCutProducesShorterFile(t *testing.T) {
 		t.Fatalf("trailing cut produced %.3fs, want about 7s", dur)
 	}
 }
+
+func TestSafeJobName(t *testing.T) {
+	got := safeJobName(`  ../evil\path:name?  `)
+	if strings.ContainsAny(got, `/\<>:"?*`) || strings.Contains(got, ".."+string(filepath.Separator)) {
+		t.Fatalf("unsafe merge name: %q", got)
+	}
+}

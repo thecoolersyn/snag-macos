@@ -98,7 +98,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | EDGE-08 | LOW | FIXED | 079ea69 | Settings store merges unknown raw JSON keys on save. Test: TestSetPreservesUnknownSettings. |
 | FE-06 | LOW | FIXED-UNVERIFIED | 910f5c0 | Viewer merges overlapping cuts before estimating kept duration. Human: add two overlapping cuts and verify the estimate matches the exported duration. |
 | FE-07 | LOW | FIXED-UNVERIFIED | ff52f0e | Any cut now marks export as re-encoded in UI, matching backend canCopy. Human: add a cut outside the trim and confirm the UI no longer promises instant original quality. |
-| FFMPEG-03 | LOW | PENDING | — | Merge output name is not sanitized — path traversal / nested path written outside Exports |
+| FFMPEG-03 | LOW | FIXED | 973eb07 | Merge names use the shared safeJobName sanitizer. Test: TestSafeJobName. |
 | FFMPEG-05 | LOW | PENDING | — | FFmpeg extraction leaves `.part` temp files behind on disk-full / copy error |
 | FFMPEG-07 | LOW | PENDING | — | Shrink result that is not ≥10% smaller is discarded but the clip is still marked "shrunk" |
 | NET-02 | LOW | FIXED | 24a3a95 | Check NewRequestWithContext errors at all 8 call sites (updaters, fetchSum, ffmpeg download). Tests: TestFetchSumBadURL, TestFetchChecksumBadURL. |

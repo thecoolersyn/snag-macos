@@ -359,6 +359,15 @@ func describe(o ExportOptions) string {
 	return strings.Join(parts, ", ")
 }
 
+func safeJobName(name string) string {
+	return strings.Map(func(c rune) rune {
+		if strings.ContainsRune(`<>:"/\|?*`, c) || c < 32 {
+			return -1
+		}
+		return c
+	}, strings.TrimSpace(name))
+}
+
 func (m *Manager) outputPath(j *Job) string {
 	o := j.opts
 	ext := ".mp4"
@@ -375,12 +384,7 @@ func (m *Manager) outputPath(j *Job) string {
 	if name == "" {
 		name = j.src.Title + " (" + strings.ToLower(j.Label) + ")"
 	}
-	name = strings.Map(func(c rune) rune {
-		if strings.ContainsRune(`<>:"/\|?*`, c) || c < 32 {
-			return -1
-		}
-		return c
-	}, name)
+	name = safeJobName(name)
 	p := filepath.Join(dir, name+ext)
 	for i := 2; ; i++ {
 		if _, err := os.Stat(p); err != nil {
@@ -848,7 +852,7 @@ func (m *Manager) runMerge(ctx context.Context, j *Job) (string, error) {
 	srcs := j.merge
 	dir := m.d.OutDir()
 	os.MkdirAll(dir, 0o755)
-	name := strings.TrimSpace(j.mergeName)
+	name := safeJobName(j.mergeName)
 	if name == "" {
 		name = "Montage " + time.Now().Format("2006-01-02 15-04-05")
 	}
