@@ -371,7 +371,9 @@ func (c *Capture) pump(ctx context.Context, capt com, out func([]byte)) {
 	start := time.Now()
 	var written int64
 	silence := make([]byte, ba*int(rate/10))
-	tick := time.NewTicker(10 * time.Millisecond)
+	// The device buffer is 200 ms; polling at 50 ms keeps latency bounded while
+	// cutting idle wakeups from 100/s to 20/s per audio source.
+	tick := time.NewTicker(50 * time.Millisecond)
 	defer tick.Stop()
 
 	for {
