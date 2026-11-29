@@ -253,6 +253,7 @@ func (r *Recorder) fail(msg string) {
 
 func (r *Recorder) loop(ctx context.Context) {
 	restarts := 0
+	var lastHealthy time.Time
 	for {
 		started, err := r.run(ctx)
 		if ctx.Err() != nil {
@@ -262,15 +263,24 @@ func (r *Recorder) loop(ctx context.Context) {
 			r.notify()
 			return
 		}
-		if started {
+		// A single buffered frame must not reset the counter: a pipeline that
+		// starts and immediately dies every time would loop forever.
+		if started && healthyLongEnough(lastHealthy, time.Now()) {
 			restarts = 0
+		}
+		if started {
+			lastHealthy = time.Now()
 		}
 		if err != nil {
 			slog.Warn("capture stopped", "err", err)
 		}
 		restarts++
 		if restarts > 3 {
-			r.fail(err.Error())
+			msg := "capture failed repeatedly"
+			if err != nil {
+				msg = err.Error()
+			}
+			r.fail(msg)
 			return
 		}
 		r.mu.Lock()
@@ -283,6 +293,12 @@ func (r *Recorder) loop(ctx context.Context) {
 		case <-time.After(2 * time.Second):
 		}
 	}
+}
+
+// healthyLongEnough only clears the restart counter after a capture has stayed
+// up for a meaningful interval, not merely emitted its first frame.
+func healthyLongEnough(last time.Time, now time.Time) bool {
+	return !last.IsZero() && now.Sub(last) >= 30*time.Second
 }
 
 // MonitorAt falls back to monitor 0 when a saved index is stale; ddagrab must

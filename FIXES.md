@@ -55,7 +55,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | REC-05 | MEDIUM | FIXED-UNVERIFIED | 6dedf60 | Separate game/mic silence activity flags and per-source padding. Human: capture with only game audio loud (mic quiet) and confirm the mic track still stays aligned; measure padded audio per second. |
 | WIN-02 | MEDIUM | FIXED-UNVERIFIED | f1eb376 | Use effective monitor index after MonitorAt fallback. Windows test compiles here; human: unplug/reorder monitors on Windows and confirm ddagrab captures the selected display. |
 | WIN-07 | MEDIUM | FIXED-UNVERIFIED | b6b3a00 | Fullscreen detection requires no WS_CAPTION, not just monitor-covering bounds. Windows test compiles here; human: maximize a browser on Windows and confirm Smart Mode does not start. |
-| WIN-08 | MEDIUM | PENDING | — | Restart limit never trips when ffmpeg emits at least one frame |
+| WIN-08 | MEDIUM | FIXED-UNVERIFIED | 7a14e79 | Restart counter resets only after 30s healthy capture; nil-safe failure message. Windows test compiles here; human: force repeated immediate GPU-pipeline failures on Windows and confirm the recorder reaches Failed. |
 | B-LIB-07 | MEDIUM | FIXED | 96f5648 | Unique CreateTemp names + package-wide write mutex + serialized Library.persist. Tests: TestWriteFileAtomicIgnoresStaleTemp, TestWriteFileAtomicConcurrent. |
 | B-LIB-09 | MEDIUM | PENDING | — | Storage-budget pruning deletes source files without accounting for in-flight jobs or thumbnail work |
 | B-MAC-10 | MEDIUM | PENDING | — | Immediate Start after Stop can be swallowed by the recorder state race |
