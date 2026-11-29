@@ -295,12 +295,6 @@ func (r *Recorder) loop(ctx context.Context) {
 	}
 }
 
-// healthyLongEnough only clears the restart counter after a capture has stayed
-// up for a meaningful interval, not merely emitted its first frame.
-func healthyLongEnough(last time.Time, now time.Time) bool {
-	return !last.IsZero() && now.Sub(last) >= 30*time.Second
-}
-
 // MonitorAt falls back to monitor 0 when a saved index is stale; ddagrab must
 // be given that effective index, not the invalid saved one.
 func effectiveMonitor(saved, count int) int {

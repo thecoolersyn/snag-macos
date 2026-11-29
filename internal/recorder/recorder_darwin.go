@@ -294,6 +294,15 @@ func (r *Recorder) loop(ctx context.Context, gen uint64) {
 		if stale {
 			return
 		}
+		r.mu.Lock()
+		startedAt := r.startedAt
+		r.mu.Unlock()
+		if healthyLongEnough(startedAt, time.Now()) {
+			restarts = 0
+		}
+		r.mu.Lock()
+		r.startedAt = time.Time{} // only one failure can consume a healthy run
+		r.mu.Unlock()
 		restarts++
 		if restarts > 3 {
 			msg := "capture failed repeatedly"
