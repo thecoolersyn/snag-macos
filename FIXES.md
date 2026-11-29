@@ -88,7 +88,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | BUILD-08 | MEDIUM | FIXED-UNVERIFIED | c03a76d | Installer build rejects missing/tiny Snag.exe payload. Human: on Windows, run build.bat with a 0-byte placeholder and confirm it fails before embedding. |
 | BUILD-12 | MEDIUM | BLOCKED | 10b34ed | See ledger: needs protected GitHub environment/reviewers. |
 | B-NET-10 | LOW | PENDING | — | Updater checksum verification and file swap use predictable temp paths with a same-user TOCTOU window |
-| BUILD-10 | LOW | PENDING | — | GitHub Actions are referenced by mutable major tags rather than pinned commit SHAs |
+| BUILD-10 | LOW | FIXED | 3e73b8b | All workflow actions pinned to commit SHAs with version comments. Verified YAML parse and no mutable @vN tags. |
 | BUILD-11 | LOW | FIXED-UNVERIFIED | 2777e84 | macOS PR runs use read-only token; release job has scoped write permission. Human: open a PR and confirm the macOS workflow token has no write scope. |
 | BUILD-14 | LOW | PENDING | — | Signing helper installs a trusted root CA with a hardcoded password and an unencrypted private key (no secret is actually committed) |
 | LIB-07 | LOW | PENDING | — | Media server sends wildcard CORS and never validates Host/Origin (loopback bind itself is correct) |
