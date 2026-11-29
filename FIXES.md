@@ -123,7 +123,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-FFMPEG-07 | LOW | FIXED | d3d6cbb | Discord limits defined once in lib/limits.ts and used by UI/mock. Verified tsc/build. |
 | WIN-12 | LOW | FIXED-UNVERIFIED | 396d672 | Per-process audio toggle disabled below Windows 11 build 22000. Human: check the setting is disabled on Windows 10 and enabled on Windows 11. |
 | PERF-04 | INFO | FIXED | 5ae8d96 | Default BufferMaxMB is 1024; 0 remains explicit unlimited. Test: TestDefaultBufferHasByteCap. |
-| B-FE-11 | INFO | PENDING | — | govulncheck finds no known Go vulnerabilities (offline run) |
+| B-FE-11 | INFO | N/A | 6c305d9 | INFO observation only: offline govulncheck found no known Go vulnerabilities; no code change suggested. (npm-side Vite advisory handled under FE-10.) |
 | FE-10 | INFO | FIXED | a9cd16d | Vite 7.1.5 -> 7.3.8 (non-major); npm audit now 0 vulnerabilities. Verified tsc/build. |
 | NET-07 | INFO | FIXED | 2eef9fd | README now lists Windows voice-trigger model downloads from sherpa-onnx releases. |
 | ADD-01 | HIGH | FIXED | 6601201 | Snapshot jobs under m.mu in SubmitTask/enqueue/List/OnDone; no cancel leaked. Test: TestSubmitSnapshotsRaceFree (-race). |
