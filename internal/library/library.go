@@ -458,7 +458,7 @@ func (l *Library) Delete(ids []string) error {
 	l.mu.Unlock()
 	var err error
 	if len(paths) > 0 {
-		err = winapi.Recycle(paths...)
+		err = recyclePaths(paths...)
 	}
 	l.mu.Lock()
 	for _, id := range ids {
@@ -630,7 +630,7 @@ func (l *Library) Prune(budget int64, keepFolders bool) int {
 		}
 		// Recoverable deletion: a bad budget calculation must not destroy a
 		// user's clip permanently (WIN-031).
-		if err := winapi.Recycle(c.Path); err != nil {
+		if err := recyclePath(c.Path); err != nil {
 			slog.Warn("prune: could not recycle clip", "error", err)
 			continue
 		}
