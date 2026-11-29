@@ -35,13 +35,16 @@ func Start(resolve Resolver) (*Server, error) {
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}
+		if !originAllowed(r, s.Base) {
+			http.Error(w, "forbidden origin", http.StatusForbidden)
+			return
+		}
 		kind, id := r.PathValue("kind"), r.PathValue("id")
 		path, ok := resolve(kind, strings.TrimSuffix(id, ".jpg"))
 		if !ok {
 			http.NotFound(w, r)
 			return
 		}
-		w.Header().Set("Access-Control-Allow-Origin", "*")
 		if kind == "thumb" || kind == "sprite" {
 			w.Header().Set("Cache-Control", "max-age=3600")
 		} else {
@@ -52,6 +55,19 @@ func Start(resolve Resolver) (*Server, error) {
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go srv.Serve(ln)
 	return s, nil
+}
+
+// originAllowed blocks cross-origin reads and DNS-rebinding style requests.
+// The Wails webview sends no Origin header for local media requests.
+func originAllowed(r *http.Request, base string) bool {
+	host := strings.TrimPrefix(base, "http://")
+	if r.Host != host {
+		return false
+	}
+	if o := r.Header.Get("Origin"); o != "" && o != base {
+		return false
+	}
+	return true
 }
 
 func (s *Server) Token() string { return s.token }
