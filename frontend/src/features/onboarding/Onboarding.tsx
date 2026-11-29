@@ -224,8 +224,13 @@ export function Onboarding() {
                     disabled={probing || !ready}
                     onClick={async () => {
                       setProbing(true);
-                      setEncoders((await api.reprobe()) ?? []);
-                      setProbing(false);
+                      try {
+                        setEncoders((await api.reprobe()) ?? []);
+                      } catch (e) {
+                        useStore.getState().toast("error", String(e));
+                      } finally {
+                        setProbing(false);
+                      }
                     }}
                   >
                     Test again

@@ -79,8 +79,13 @@ export function FFmpegSection({ s, set, encoders, setEncoders }: SectionProps & 
           disabled={probing || !status?.ffmpegReady}
           onClick={async () => {
             setProbing(true);
-            setEncoders((await api.reprobe()) ?? []);
-            setProbing(false);
+            try {
+              setEncoders((await api.reprobe()) ?? []);
+            } catch (e) {
+              useStore.getState().toast("error", String(e));
+            } finally {
+              setProbing(false);
+            }
           }}
         >
           <ArrowClockwise size={13} className={probing ? "animate-spin" : ""} />

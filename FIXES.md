@@ -43,7 +43,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | BUILD-05 | MEDIUM | FIXED-UNVERIFIED | b8e640e | macOS release upload waits for release creation with bounded retry. Human: push a tag and confirm both Windows and macOS assets land on one release. |
 | EDGE-07 | MEDIUM | FIXED | da5392c | Corrupt settings.json quarantined; writes blocked if quarantine fails. Test: TestOpenQuarantinesCorruptSettings. |
 | FE-02 | MEDIUM | FIXED-UNVERIFIED | f8f776c | Backend call failures emit error toast centrally; refreshClips catches. Human: make a backend call fail (e.g. delete a missing clip) and confirm an error toast appears. |
-| FE-03 | MEDIUM | PENDING | — | Failed GPU re-probe leaves the "Test again" button permanently stuck |
+| FE-03 | MEDIUM | FIXED-UNVERIFIED | 06200a5 | Reprobe buttons use try/catch/finally so the spinner always clears. Human: make reprobe fail and confirm the button becomes usable again with an error toast. |
 | FFMPEG-06 | MEDIUM | PENDING | — | Replace-original moves the source to trash before copying the export; a failed move orphans the library entry |
 | LIB-04 | MEDIUM | FIXED | ed94f2c | Add Library.Close to stop timers and persist synchronously; Core.shutdown calls it. Test: TestCloseFlushesPendingDebounce. |
 | LIB-05 | MEDIUM | FIXED | bc5ecd7 | DeleteFolder now saves first, then applies deletion and clears assignments. Test: TestDeleteFolderSaveFailureKeepsAssignments. |
