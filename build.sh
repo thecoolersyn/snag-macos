@@ -10,7 +10,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 VERSION="${SNAG_VERSION:-0.1.0}"
-REPO="${SNAG_REPO:-github.com/focatdev/snag}"
+# Local builds have no update repo by default: an empty value disables self-update.
+# Release CI sets SNAG_REPO explicitly.
+REPO="${SNAG_REPO:-}"
 ARCHS="arm64 amd64"
 SKIP_FRONTEND=0
 NO_FFMPEG=0
