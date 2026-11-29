@@ -96,31 +96,34 @@ func activateProcessLoopback(pid int, include bool) (com, error) {
 		mode = 0
 	}
 	params := activationParams{activationType: 1, targetPID: uint32(pid), mode: mode}
-	pv := propVariant{vt: 65, val: uintptr(unsafe.Sizeof(params)), reserved: uintptr(unsafe.Pointer(&params))}
+	pv := propVariant{vt: 65, reserved: unsafe.Pointer(&params)}
+	// val overlaps a pointer-sized union member and holds a size here, not an
+	// address: write it as an integer without an invalid uintptr→pointer cast.
+	*(*uintptr)(unsafe.Pointer(&pv.val)) = unsafe.Sizeof(params)
 	path, _ := syscall.UTF16PtrFromString(`VAD\Process_Loopback`)
 	var op com
 	if err := procActivateAudioInterfaceAsync.Find(); err != nil {
-		return 0, ErrNoProcessLoopback
+		return com{}, ErrNoProcessLoopback
 	}
 	r, _, _ := procActivateAudioInterfaceAsync.Call(uintptr(unsafe.Pointer(path)), uintptr(unsafe.Pointer(&iidIAudioClient)),
-		uintptr(unsafe.Pointer(&pv)), key, uintptr(unsafe.Pointer(&op)))
+		uintptr(unsafe.Pointer(&pv)), key, uintptr(unsafe.Pointer(&op.p)))
 	runtime.KeepAlive(&params)
 	if int32(r) < 0 {
-		return 0, ErrNoProcessLoopback
+		return com{}, ErrNoProcessLoopback
 	}
 	defer op.release()
 	select {
 	case <-h.done:
 	case <-time.After(5 * time.Second):
-		return 0, errors.New("per-app audio did not respond")
+		return com{}, errors.New("per-app audio did not respond")
 	}
 	var hrActivate uintptr
 	var unk com
-	if r := op.call(3, uintptr(unsafe.Pointer(&hrActivate)), uintptr(unsafe.Pointer(&unk))); int32(r) < 0 {
-		return 0, ErrNoProcessLoopback
+	if r := op.call(3, uintptr(unsafe.Pointer(&hrActivate)), uintptr(unsafe.Pointer(&unk.p))); int32(r) < 0 {
+		return com{}, ErrNoProcessLoopback
 	}
-	if int32(hrActivate) < 0 || unk == 0 {
-		return 0, ErrNoProcessLoopback
+	if int32(hrActivate) < 0 || unk.p == nil {
+		return com{}, ErrNoProcessLoopback
 	}
 	return unk, nil
 }
@@ -152,7 +155,7 @@ func OpenProcess(ctx context.Context, pid int, include bool, out func([]byte)) (
 			client.call(13, ev)
 		}
 		var capt com
-		if err := hr(client.call(14, uintptr(unsafe.Pointer(&iidIAudioCaptureClient)), uintptr(unsafe.Pointer(&capt))), "GetService(IAudioCaptureClient)"); err != nil {
+		if err := hr(client.call(14, uintptr(unsafe.Pointer(&iidIAudioCaptureClient)), uintptr(unsafe.Pointer(&capt.p))), "GetService(IAudioCaptureClient)"); err != nil {
 			c.ready <- err
 			return
 		}

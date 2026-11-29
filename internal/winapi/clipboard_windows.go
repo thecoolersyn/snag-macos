@@ -20,6 +20,7 @@ var (
 	procGlobalLock                       = kernel32.NewProc("GlobalLock")
 	procGlobalUnlock                     = kernel32.NewProc("GlobalUnlock")
 	procGlobalFree                       = kernel32.NewProc("GlobalFree")
+	procRtlMoveMemory                    = kernel32.NewProc("RtlMoveMemory")
 	hwndMessage                  uintptr = ^uintptr(2)
 )
 
@@ -40,7 +41,11 @@ func globalBytes(data []byte) (uintptr, error) {
 		procGlobalFree.Call(h)
 		return 0, e
 	}
-	copy(unsafe.Slice((*byte)(unsafe.Pointer(p)), len(data)), data)
+	// The GlobalLock result is a syscall-produced integer. Let Win32 copy into
+	// it directly rather than converting that integer back into a Go pointer.
+	if len(data) > 0 {
+		procRtlMoveMemory.Call(p, uintptr(unsafe.Pointer(&data[0])), uintptr(len(data)))
+	}
 	procGlobalUnlock.Call(h)
 	return h, nil
 }

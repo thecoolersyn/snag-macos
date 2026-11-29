@@ -44,8 +44,8 @@ type propVariant struct {
 	r1       uint16
 	r2       uint16
 	r3       uint16
-	val      uintptr
-	reserved uintptr
+	val      unsafe.Pointer
+	reserved unsafe.Pointer
 }
 
 const (
@@ -82,18 +82,22 @@ type waveFormatExtensible struct {
 	SubFormat   guid
 }
 
-// six interfaces don't justify a com library
-type com uintptr
+// six interfaces don't justify a com library. The pointer is kept typed from
+// the moment the syscall writes it into the out-parameter, so no integer is
+// ever converted back into a pointer (which is invalid and upsets go vet).
+type com struct{ p unsafe.Pointer }
 
 func (c com) call(slot int, args ...uintptr) uintptr {
-	vtbl := *(*uintptr)(unsafe.Pointer(c))
-	fn := *(*uintptr)(unsafe.Pointer(vtbl + uintptr(slot)*unsafe.Sizeof(uintptr(0))))
-	r, _, _ := syscall.SyscallN(fn, append([]uintptr{uintptr(c)}, args...)...)
+	// The first word of a COM object points at its vtable. unsafe.Add does the
+	// slot arithmetic without a uintptr→unsafe.Pointer round-trip.
+	vtbl := *(*unsafe.Pointer)(c.p)
+	fn := *(*uintptr)(unsafe.Add(vtbl, uintptr(slot)*unsafe.Sizeof(uintptr(0))))
+	r, _, _ := syscall.SyscallN(fn, append([]uintptr{uintptr(c.p)}, args...)...)
 	return r
 }
 
 func (c com) release() {
-	if c != 0 {
+	if c.p != nil {
 		c.call(2)
 	}
 }
@@ -112,17 +116,21 @@ func coInit() {
 func enumerator() (com, error) {
 	var e com
 	r, _, _ := procCoCreateInstance.Call(uintptr(unsafe.Pointer(&clsidMMDeviceEnumerator)), 0, clsctxAll,
-		uintptr(unsafe.Pointer(&iidIMMDeviceEnumerator)), uintptr(unsafe.Pointer(&e)))
+		uintptr(unsafe.Pointer(&iidIMMDeviceEnumerator)), uintptr(unsafe.Pointer(&e.p)))
 	return e, hr(r, "CoCreateInstance(MMDeviceEnumerator)")
 }
 
-func lpwstr(p uintptr) string {
-	if p == 0 {
+// maxWideStringChars bounds the native string scan: a faulty device must not
+// be able to make us walk off the end of its buffer looking for a terminator.
+const maxWideStringChars = 1 << 15
+
+func lpwstr(p unsafe.Pointer) string {
+	if p == nil {
 		return ""
 	}
 	var s []uint16
-	for i := uintptr(0); ; i += 2 {
-		ch := *(*uint16)(unsafe.Pointer(p + i))
+	for i := uintptr(0); i < maxWideStringChars; i++ {
+		ch := *(*uint16)(unsafe.Add(p, i*2))
 		if ch == 0 {
 			break
 		}
@@ -138,18 +146,18 @@ type Device struct {
 }
 
 func deviceID(dev com) string {
-	var p uintptr
+	var p unsafe.Pointer
 	if dev.call(5, uintptr(unsafe.Pointer(&p))) != 0 {
 		return ""
 	}
 	s := lpwstr(p)
-	procCoTaskMemFree.Call(p)
+	procCoTaskMemFree.Call(uintptr(p))
 	return s
 }
 
 func deviceName(dev com) string {
 	var store com
-	if dev.call(4, 0, uintptr(unsafe.Pointer(&store))) != 0 {
+	if dev.call(4, 0, uintptr(unsafe.Pointer(&store.p))) != 0 {
 		return ""
 	}
 	defer store.release()
@@ -182,12 +190,12 @@ func List(capture bool) ([]Device, error) {
 	}
 	defID := ""
 	var def com
-	if en.call(4, flow, eConsole, uintptr(unsafe.Pointer(&def))) == 0 {
+	if en.call(4, flow, eConsole, uintptr(unsafe.Pointer(&def.p))) == 0 {
 		defID = deviceID(def)
 		def.release()
 	}
 	var coll com
-	if err := hr(en.call(3, flow, deviceStateActive, uintptr(unsafe.Pointer(&coll))), "EnumAudioEndpoints"); err != nil {
+	if err := hr(en.call(3, flow, deviceStateActive, uintptr(unsafe.Pointer(&coll.p))), "EnumAudioEndpoints"); err != nil {
 		return nil, err
 	}
 	defer coll.release()
@@ -196,7 +204,7 @@ func List(capture bool) ([]Device, error) {
 	out := make([]Device, 0, n)
 	for i := uint32(0); i < n; i++ {
 		var dev com
-		if coll.call(4, uintptr(i), uintptr(unsafe.Pointer(&dev))) != 0 {
+		if coll.call(4, uintptr(i), uintptr(unsafe.Pointer(&dev.p))) != 0 {
 			continue
 		}
 		d := Device{ID: deviceID(dev), Name: deviceName(dev)}
@@ -269,7 +277,7 @@ func (c *Capture) thread(ctx context.Context, out func([]byte)) {
 func (c *Capture) init() (com, com, error) {
 	en, err := enumerator()
 	if err != nil {
-		return 0, 0, err
+		return com{}, com{}, err
 	}
 	defer en.release()
 
@@ -280,20 +288,20 @@ func (c *Capture) init() (com, com, error) {
 	var dev com
 	if c.devID != "" {
 		id, _ := syscall.UTF16PtrFromString(c.devID)
-		if en.call(5, uintptr(unsafe.Pointer(id)), uintptr(unsafe.Pointer(&dev))) != 0 {
-			dev = 0
+		if en.call(5, uintptr(unsafe.Pointer(id)), uintptr(unsafe.Pointer(&dev.p))) != 0 {
+			dev = com{}
 		}
 	}
-	if dev == 0 {
-		if err := hr(en.call(4, flow, eConsole, uintptr(unsafe.Pointer(&dev))), "GetDefaultAudioEndpoint"); err != nil {
-			return 0, 0, err
+	if dev.p == nil {
+		if err := hr(en.call(4, flow, eConsole, uintptr(unsafe.Pointer(&dev.p))), "GetDefaultAudioEndpoint"); err != nil {
+			return com{}, com{}, err
 		}
 	}
 	defer dev.release()
 
 	var client com
-	if err := hr(dev.call(3, uintptr(unsafe.Pointer(&iidIAudioClient)), clsctxAll, 0, uintptr(unsafe.Pointer(&client))), "IMMDevice.Activate"); err != nil {
-		return 0, 0, err
+	if err := hr(dev.call(3, uintptr(unsafe.Pointer(&iidIAudioClient)), clsctxAll, 0, uintptr(unsafe.Pointer(&client.p))), "IMMDevice.Activate"); err != nil {
+		return com{}, com{}, err
 	}
 
 	flags := uintptr(0)
@@ -309,43 +317,43 @@ func (c *Capture) init() (com, com, error) {
 	} else {
 		// autoconvert refused
 		client.release()
-		client = 0
-		if err := hr(dev.call(3, uintptr(unsafe.Pointer(&iidIAudioClient)), clsctxAll, 0, uintptr(unsafe.Pointer(&client))), "IMMDevice.Activate"); err != nil {
-			return 0, 0, err
+		client = com{}
+		if err := hr(dev.call(3, uintptr(unsafe.Pointer(&iidIAudioClient)), clsctxAll, 0, uintptr(unsafe.Pointer(&client.p))), "IMMDevice.Activate"); err != nil {
+			return com{}, com{}, err
 		}
-		var mix uintptr
+		var mix unsafe.Pointer
 		if err := hr(client.call(8, uintptr(unsafe.Pointer(&mix))), "GetMixFormat"); err != nil {
 			client.release()
-			return 0, 0, err
+			return com{}, com{}, err
 		}
 		f, ferr := describe(mix)
-		r = client.call(3, 0, flags, bufferDuration, 0, mix, 0)
-		procCoTaskMemFree.Call(mix)
+		r = client.call(3, 0, flags, bufferDuration, 0, uintptr(mix), 0)
+		procCoTaskMemFree.Call(uintptr(mix))
 		if ferr != nil {
 			client.release()
-			return 0, 0, ferr
+			return com{}, com{}, ferr
 		}
 		if err := hr(r, "IAudioClient.Initialize"); err != nil {
 			client.release()
-			return 0, 0, err
+			return com{}, com{}, err
 		}
 		c.Format = f
 	}
 
 	var capt com
-	if err := hr(client.call(14, uintptr(unsafe.Pointer(&iidIAudioCaptureClient)), uintptr(unsafe.Pointer(&capt))), "GetService(IAudioCaptureClient)"); err != nil {
+	if err := hr(client.call(14, uintptr(unsafe.Pointer(&iidIAudioCaptureClient)), uintptr(unsafe.Pointer(&capt.p))), "GetService(IAudioCaptureClient)"); err != nil {
 		client.release()
-		return 0, 0, err
+		return com{}, com{}, err
 	}
 	return client, capt, nil
 }
 
-func describe(p uintptr) (Format, error) {
-	wf := (*waveFormatEx)(unsafe.Pointer(p))
+func describe(p unsafe.Pointer) (Format, error) {
+	wf := (*waveFormatEx)(p)
 	tag := wf.FormatTag
 	bits := wf.BitsPerSample
 	if tag == waveFormatExtTag && wf.CbSize >= 22 {
-		ext := (*waveFormatExtensible)(unsafe.Pointer(p))
+		ext := (*waveFormatExtensible)(p)
 		tag = uint16(ext.SubFormat.d1)
 	}
 	f := Format{SampleRate: int(wf.SamplesPerSec), Channels: int(wf.Channels), BlockAlign: int(wf.BlockAlign)}
@@ -388,7 +396,7 @@ func (c *Capture) pump(ctx context.Context, capt com, out func([]byte)) {
 			if capt.call(5, uintptr(unsafe.Pointer(&next))) != 0 || next == 0 {
 				break
 			}
-			var data uintptr
+			var data unsafe.Pointer
 			var frames, flags uint32
 			if capt.call(3, uintptr(unsafe.Pointer(&data)), uintptr(unsafe.Pointer(&frames)), uintptr(unsafe.Pointer(&flags)), 0, 0) != 0 {
 				break
@@ -396,8 +404,8 @@ func (c *Capture) pump(ctx context.Context, capt com, out func([]byte)) {
 			n := int(frames) * ba
 			if n > 0 {
 				buf := make([]byte, n)
-				if flags&bufferFlagsSilent == 0 && data != 0 {
-					copy(buf, unsafe.Slice((*byte)(unsafe.Pointer(data)), n))
+				if flags&bufferFlagsSilent == 0 && data != nil {
+					copy(buf, unsafe.Slice((*byte)(data), n))
 				}
 				expected := int64(time.Since(start).Seconds() * rate)
 				if written-expected < int64(rate/5) {
