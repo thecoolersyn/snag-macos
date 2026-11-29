@@ -38,6 +38,7 @@ type Core struct {
 	media   *mediaserver.Server
 
 	mu         sync.Mutex
+	applyMu    sync.Mutex
 	saveWG     sync.WaitGroup
 	win        *application.WebviewWindow
 	tray       *application.SystemTray
@@ -502,6 +503,8 @@ func (c *Core) registerHotkeys() {
 }
 
 func (c *Core) applySettings(prev, next config.Settings) {
+	c.applyMu.Lock()
+	defer c.applyMu.Unlock()
 	if prev.Hotkeys != next.Hotkeys {
 		c.registerHotkeys()
 	}
