@@ -342,7 +342,7 @@ func regexGroup(src, pat, group string) (string, error) {
 		return m[0], nil
 	}
 	if n, err := strconv.Atoi(group); err == nil {
-		if n < len(m) {
+		if n >= 0 && n < len(m) {
 			return m[n], nil
 		}
 		return "", nil

@@ -100,3 +100,16 @@ func TestSXCUUploads(t *testing.T) {
 		t.Fatalf("error message not parsed: %v", err)
 	}
 }
+
+func TestRegexGroupNegativeIndex(t *testing.T) {
+	for _, group := range []string{"-1", "-99"} {
+		got, err := regexGroup("abc", "(a)(b)(c)", group)
+		if err != nil || got != "" {
+			t.Fatalf("regexGroup(group=%q) = %q, %v; want empty, nil", group, got, err)
+		}
+	}
+	got, err := expand(`{regex:"abc":"(a)(b)(c)"|-1}`, &evalCtx{})
+	if err != nil || got != "" {
+		t.Fatalf("expand with negative regex group = %q, %v; want empty, nil", got, err)
+	}
+}

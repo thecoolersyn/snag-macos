@@ -5,7 +5,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | ID | Severity | Status | Commit | Notes |
 |---|---|---|---|---|
 | LIB-02 | CRITICAL | FIXED | 9e3bb3f | Skip nil/empty-ID entries in `Library.Open`; warn and log the count. Regression: `TestOpenSkipsInvalidEntries` (panicked before fix). |
-| B-NET-02 | HIGH | PENDING | — | Malicious `.sxcu` regex group index crashes the whole process (index out of range [-1]) |
+| B-NET-02 | HIGH | FIXED | b4fffbe | Regex group index now requires n>=0; hostile .sxcu templates cannot panic. Test: TestRegexGroupNegativeIndex. |
 | B-FFMPEG-01 | HIGH | PENDING | — | Stream-copy ("Fast") trim copies from the preceding keyframe and yields the wrong duration |
 | B-FFMPEG-02 | HIGH | PENDING | — | Cuts that touch only the beginning or end of a clip are silently discarded |
 | B-MAC-01 | HIGH | PENDING | — | Async VideoToolbox encoder errors are silently discarded |
