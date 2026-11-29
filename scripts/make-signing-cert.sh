@@ -5,21 +5,23 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 NAME="${SNAG_SIGN_NAME:-Snag Dev}"
-PASS="${SNAG_SIGN_PASS:-snag-local-dev}"
+: "${SNAG_SIGN_PASS:?set SNAG_SIGN_PASS to a strong password (no default is provided)}"
+PASS="$SNAG_SIGN_PASS"
 KEY=build/darwin/local-dev.key
 CRT=build/darwin/local-dev.crt
 P12=build/darwin/local-dev.p12
 
-openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
+openssl req -x509 -newkey rsa:2048 -days 3650 -passout "pass:$PASS" \
   -keyout "$KEY" -out "$CRT" -subj "/CN=$NAME" \
   -addext "keyUsage=critical,digitalSignature" \
   -addext "extendedKeyUsage=codeSigning"
+chmod 600 "$KEY"
 openssl pkcs12 -export -inkey "$KEY" -in "$CRT" -out "$P12" \
-  -name "$NAME" -passout "pass:$PASS"
+  -name "$NAME" -passin "pass:$PASS" -passout "pass:$PASS"
+# Import prompts for the password instead of exposing it in argv, and no root
+# certificate is added to the user's trust store.
 security import "$P12" -k "$HOME/Library/Keychains/login.keychain-db" \
-  -P "$PASS" -T /usr/bin/codesign
-security add-trusted-cert -d -r trustRoot \
-  -k "$HOME/Library/Keychains/login.keychain-db" "$CRT"
+  -T /usr/bin/codesign
 
 echo "Created '$NAME'. Now build with:"
 echo "  SIGN_IDENTITY='$NAME' ./build.sh"

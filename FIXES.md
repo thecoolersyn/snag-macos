@@ -90,7 +90,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-NET-10 | LOW | PENDING | — | Updater checksum verification and file swap use predictable temp paths with a same-user TOCTOU window |
 | BUILD-10 | LOW | FIXED | 3e73b8b | All workflow actions pinned to commit SHAs with version comments. Verified YAML parse and no mutable @vN tags. |
 | BUILD-11 | LOW | FIXED-UNVERIFIED | 2777e84 | macOS PR runs use read-only token; release job has scoped write permission. Human: open a PR and confirm the macOS workflow token has no write scope. |
-| BUILD-14 | LOW | PENDING | — | Signing helper installs a trusted root CA with a hardcoded password and an unencrypted private key (no secret is actually committed) |
+| BUILD-14 | LOW | FIXED-UNVERIFIED | 9b460a4 | Signing helper hardened; no trusted root installed. Human: run it on a Mac with SNAG_SIGN_PASS set and confirm keychain import works without a hardcoded CA. |
 | LIB-07 | LOW | PENDING | — | Media server sends wildcard CORS and never validates Host/Origin (loopback bind itself is correct) |
 | NET-06 | LOW | PENDING | — | Copy diagnostics includes the absolute .app bundle path, leaking local username/directory layout |
 | B-LIB-08 | LOW | PENDING | — | Waveform cache for audio tracks 4+ survives `ReplaceFile` and is served for the replacement file |
