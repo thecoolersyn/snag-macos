@@ -182,9 +182,10 @@ func (r *Ring) packet(p []byte) {
 		}
 	}
 
+	pts := int64(-1)
 	if pid == r.vidPID && pusi && payload != nil {
 		r.vidAt = time.Now()
-		pts := parsePTS(payload)
+		pts = parsePTS(payload)
 		if pts >= 0 {
 			r.lastPTS = pts
 			if r.firstPTS < 0 {
@@ -202,6 +203,21 @@ func (r *Ring) packet(p []byte) {
 	}
 	r.cur.data = append(r.cur.data, p...)
 	r.bytes += PacketSize
+	// A long GOP (or a restart without keyframes) can otherwise grow the active
+	// segment past every configured cap. Roll it over by size or wall time so
+	// trim() can actually evict data.
+	if (r.maxBytes > 0 && int64(len(r.cur.data)) >= r.segmentBudget()) ||
+		(r.maxDur > 0 && time.Since(r.cur.wall) >= r.maxDur) {
+		r.startSegment(pts)
+	}
+}
+
+func (r *Ring) segmentBudget() int64 {
+	b := int64(r.maxBytes) / 2
+	if b < 1<<20 {
+		b = 1 << 20
+	}
+	return b
 }
 
 func (r *Ring) startSegment(pts int64) {

@@ -127,7 +127,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FE-10 | INFO | PENDING | — | npm audit: 1 high advisory in Vite is dev-only, not in the shipped app |
 | NET-07 | INFO | PENDING | — | README "What goes online" omits the voice keyword-spotter downloads |
 | ADD-01 | HIGH | FIXED | 6601201 | Snapshot jobs under m.mu in SubmitTask/enqueue/List/OnDone; no cancel leaked. Test: TestSubmitSnapshotsRaceFree (-race). |
-| ADD-02 | HIGH | PENDING | — | Active TS segment ignores configured byte/duration caps |
+| ADD-02 | HIGH | FIXED | 79e76fb | Active segment rolls over at budget/maxDur so trim enforces caps. Test: TestActiveSegmentHonorsByteCap. |
 | ADD-03 | LOW | PENDING | — | `hostOf()` leaks URL userinfo credentials in uploader list |
 
 Statuses: FIXED, FIXED-UNVERIFIED, INVALID, BLOCKED, SKIPPED, N/A (INFO observation), PENDING.
