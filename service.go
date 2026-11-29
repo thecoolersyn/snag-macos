@@ -423,6 +423,10 @@ func (s *SnagService) RequestPermission(kind string) error {
 				s.c.toast("info", "Permission granted — restarting Snag")
 				time.Sleep(900 * time.Millisecond)
 				if err := relaunchApp(); err == nil {
+					// The new process must have time to claim its resources before
+					// the old one releases them; --fresh-instance prevents the
+					// single-instance handoff from cancelling the new launch.
+					time.Sleep(900 * time.Millisecond)
 					s.c.app.Quit()
 				} else {
 					slog.Warn("relaunch", "err", err)
