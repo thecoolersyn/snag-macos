@@ -423,9 +423,18 @@ func (r *Recorder) attempt(parent context.Context, spec captureSpec, s config.Se
 	if s.CaptureMic {
 		device("Mic", s.MicDeviceID, false)
 	}
+	var acceptWG sync.WaitGroup
 	defer func() {
+		// Close unblocks Accept, then give the writers a moment to finish so we
+		// do not tear down the pipe under a goroutine that is still starting.
+		finished := make(chan struct{})
+		go func() { acceptWG.Wait(); close(finished) }()
 		for _, src := range sources {
 			src.pipe.Close()
+		}
+		select {
+		case <-finished:
+		case <-time.After(500 * time.Millisecond):
 		}
 	}()
 
@@ -449,8 +458,10 @@ func (r *Recorder) attempt(parent context.Context, spec captureSpec, s config.Se
 	}
 
 	for _, src := range sources {
+		acceptWG.Add(1)
 		go func(src *source) {
-			if src.pipe.Accept() != nil {
+			defer acceptWG.Done()
+			if src.pipe.Accept() != nil || ctx.Err() != nil {
 				return
 			}
 			src.cap.Start()
