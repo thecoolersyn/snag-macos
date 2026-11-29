@@ -73,6 +73,7 @@ Only these, and each one can be turned off or just left unused:
 - **Updates**, a check against this repo's releases a few times a day
 - **Uploads**, when you upload a clip or turn on uploading new ones
 - **AI titles and voice search**, sent straight to the provider whose key you added
+- **Voice trigger models (Windows only)**, downloaded from [sherpa-onnx releases](https://github.com/k2-fsa/sherpa-onnx/releases) when you enable "Start capturing when I say the phrase"
 
 
 ## macOS
