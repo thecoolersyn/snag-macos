@@ -102,7 +102,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FFMPEG-05 | LOW | FIXED | ec2a855 | Extraction/move .part temps cleaned up via defer. Test: TestExtractLeavesNoPartFiles. |
 | FFMPEG-07 | LOW | FIXED | f4fd111 | Discarded shrinks no longer set Shrunk flag. Test: TestShrinkWorthKeeping. |
 | NET-02 | LOW | FIXED | 24a3a95 | Check NewRequestWithContext errors at all 8 call sites (updaters, fetchSum, ffmpeg download). Tests: TestFetchSumBadURL, TestFetchChecksumBadURL. |
-| CONC-08 | LOW | PENDING | — | macOS capture calls `cmd.Wait()` before all stdout reads are complete |
+| CONC-08 | LOW | FIXED-UNVERIFIED | d06f53f | cmd.Wait now waits for stdout feed to finish. Human: run a live macOS capture and save immediately after stopping; confirm the end of the clip is present. |
 | EDGE-15 | LOW | PENDING | — | A second instance performs full initialization (and deletes update backups) before the single-instance check |
 | FFMPEG-04 | LOW | PENDING | — | Motion-blur preview files are never deleted — unbounded disk leak in dataDir/tmp |
 | B-EDGE-15 | LOW | PENDING | — | Windows reserved device names are not sanitized in generated clip/export filenames |

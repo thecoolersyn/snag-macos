@@ -449,11 +449,12 @@ func (r *Recorder) run(ctx context.Context) error {
 		return err
 	}
 	exited := make(chan error, 1)
-	go func() { exited <- cmd.Wait() }()
-
 	pr, pw := io.Pipe()
 	fed := make(chan error, 1)
 	go func() { fed <- r.ring.Feed(pr) }()
+	// Wait must not close the stdout pipe while the feed goroutine is still
+	// reading it: that could truncate the last access unit of a clip.
+	go func() { <-fed; exited <- cmd.Wait() }()
 
 	var vp int
 	if codec == "hevc" {
