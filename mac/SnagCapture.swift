@@ -109,6 +109,9 @@ final class AACEncoder {
     let channels: UInt32
     let rate: Double
     private let bitrate: UInt32
+    // The encode callback runs synchronously inside FillComplexBuffer and also
+    // touches input, so the lock must be recursive for that same-thread reentry.
+    private let lock = NSRecursiveLock()
 
     init?(rate: Double = 48000, channels: UInt32 = 2, bitrate: UInt32 = 160000) {
         self.rate = rate
@@ -141,6 +144,8 @@ final class AACEncoder {
 
     /// Append interleaved float samples; returns complete ADTS-framed AAC packets.
     func encode(_ samples: [Float], pts: Int64) -> Data {
+        lock.lock()
+        defer { lock.unlock() }
         input.append(contentsOf: samples)
         var out = Data()
         let opaque = Unmanaged.passUnretained(self).toOpaque()
@@ -391,6 +396,7 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
     private var gameAudio: AACEncoder?
     private var micAudio: AACEncoder?
     private var micEngine: AVAudioEngine?
+    private let soundLock = NSLock()
     private var lastSound = Date()
     private let silenceQueue = DispatchQueue(label: "gg.snag.silence", qos: .utility)
     private var activity: NSObjectProtocol?
@@ -412,6 +418,18 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
     init(writer: FrameWriter, options: Options) {
         self.writer = writer
         self.options = options
+    }
+
+    private func markSound() {
+        soundLock.lock()
+        lastSound = Date()
+        soundLock.unlock()
+    }
+
+    private func soundAge() -> TimeInterval {
+        soundLock.lock()
+        defer { soundLock.unlock() }
+        return Date().timeIntervalSince(lastSound)
     }
 
     func run() async throws {
@@ -521,7 +539,7 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
             encoder?.encode(pixel, pts: CMSampleBufferGetPresentationTimeStamp(buffer))
         case .audio:
             guard let floats = floats(from: buffer) else { return }
-            lastSound = Date()
+            markSound()
             let pts = writer.ticks()
             let data = gameAudio?.encode(floats, pts: pts) ?? Data()
             if !data.isEmpty { writer.audio(data, pts: pts, mic: false) }
@@ -604,7 +622,7 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
             let pts = self.writer.ticks()
             let data = self.micAudio?.encode(floats, pts: pts) ?? Data()
             if !data.isEmpty { self.writer.audio(data, pts: pts, mic: true) }
-            self.lastSound = Date()
+            self.markSound()
         }
         do { try engine.start(); micEngine = engine }
         catch { writer.event(["type": "error", "message": "mic failed: \(error.localizedDescription)"]) }
@@ -616,7 +634,7 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
         silenceQueue.asyncAfter(deadline: .now() + .seconds(1)) { [weak self] in
             guard let self = self else { return }
             let silent = [Float](repeating: 0, count: 1024 * 2)
-            if Date().timeIntervalSince(self.lastSound) > 0.25 {
+            if self.soundAge() > 0.25 {
                 let pts = self.writer.ticks()
                 if self.options.systemAudio, let data = self.gameAudio?.encode(silent, pts: pts),
                    !data.isEmpty {

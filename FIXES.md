@@ -18,7 +18,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | REC-01 | HIGH | FIXED | b6a237d | Header() appended verbatim in Video(); PSI cadence test over frames 1-61. |
 | REC-03 | HIGH | FIXED | 5877f05 | Guard 1+ptr in parsePAT/parsePMT; malformed PSI packets are dropped. Test: TestMalformedPSIPointerField. |
 | CONC-01 | HIGH | FIXED | c4ece4a | Read r.last under r.mu in both Save implementations. Test: TestSaveLastNoRace (-race, darwin). |
-| CONC-04 | HIGH | PENDING | — | AACEncoder and Capture fields mutated from several dispatch queues without synchronization (Swift helper) |
+| CONC-04 | HIGH | FIXED-UNVERIFIED | 4a3df70 | AACEncoder uses recursive lock; lastSound guarded. Human: run live capture with mic + system audio for several minutes under TSan and check for audio glitches/crashes. |
 | WIN-01 | HIGH | FIXED-UNVERIFIED | 3629992 | Windows Save() metadata reads moved under r.mu; Windows-tagged race test compiles here. Human: run go test -race ./internal/recorder -run TestSaveMetadataNoRaceWindows on Windows and press F8 during capture startup/restart. |
 | B-MAC-02 | HIGH | FIXED | 231bbf7 | readErr path kills and reaps the helper via stopHelper. Test: TestStopHelperKillsAndReaps. |
 | EDGE-01 | HIGH | FIXED-UNVERIFIED | d2ca2f0 | Platform screenshot boundary; macOS uses screencapture. Human: press Cmd+F8 with Screen Recording granted and confirm a PNG in Movies/Snag/Screenshots. |
