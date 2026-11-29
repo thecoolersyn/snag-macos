@@ -428,8 +428,18 @@ func (m *Manager) run(ctx context.Context, j *Job) (string, error) {
 	}
 	if o.TargetMB > 0 {
 		limit := int64(o.TargetMB * 1024 * 1024)
-		if st, err := os.Stat(out); err == nil && st.Size() > limit {
-			kbps = int(float64(kbps) * float64(limit) / float64(st.Size()) * 0.92)
+		for attempt := 0; attempt < 4; attempt++ {
+			st, err := os.Stat(out)
+			if err != nil {
+				return out, err
+			}
+			if st.Size() <= limit {
+				return out, nil
+			}
+			if attempt == 3 {
+				return out, fmt.Errorf("export is %.2f MB, over the %.2f MB target", float64(st.Size())/(1024*1024), o.TargetMB)
+			}
+			kbps = nextKbps(kbps, limit, st.Size())
 			m.setProgress(j, 0)
 			args = encodeArgs(j.src, o, enc, kbps, out)
 			if err := ffmpeg.RunProgress(ctx, t.FFmpeg, outDur, func(p float64) { m.setProgress(j, p) }, args...); err != nil {
@@ -438,6 +448,21 @@ func (m *Manager) run(ctx context.Context, j *Job) (string, error) {
 		}
 	}
 	return out, nil
+}
+
+// nextKbps computes a strictly smaller bitrate after an oversized export.
+func nextKbps(kbps int, limit, size int64) int {
+	if kbps <= 0 || size <= 0 {
+		return kbps
+	}
+	next := int(float64(kbps) * float64(limit) / float64(size) * 0.92)
+	if next >= kbps {
+		next = kbps - 1
+	}
+	if next < 1 {
+		next = 1
+	}
+	return next
 }
 
 func canCopy(o ExportOptions) bool {
@@ -693,7 +718,13 @@ func encodeArgs(src Source, o ExportOptions, enc string, kbps int, out string) [
 	a = append(a, maps...)
 	a = append(a, videoEncoder(enc, kbps)...)
 	if len(active) > 0 {
-		a = append(a, "-c:a", "aac", "-b:a", "128k")
+		// Very small size targets need a lower audio rate too; 128 kbps alone
+		// can exceed the whole budget for short clips.
+		abr := 128
+		if kbps > 0 && kbps < 300 {
+			abr = 64
+		}
+		a = append(a, "-c:a", "aac", "-b:a", strconv.Itoa(abr)+"k")
 	}
 	return append(a, "-movflags", "+faststart", out)
 }

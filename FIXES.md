@@ -10,7 +10,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-FFMPEG-02 | HIGH | FIXED | 9dd942c | Always trim single non-full kept segments; table-driven args tests + ffprobe duration test. |
 | B-MAC-01 | HIGH | PENDING | — | Async VideoToolbox encoder errors are silently discarded |
 | EDGE-03 | HIGH | PENDING | — | macOS clips are always named "Desktop" — game name poll is unreachable with default settings |
-| FFMPEG-01 | HIGH | PENDING | — | "Fit X MB" export never re-checks size after the one corrective re-encode; long clips silently exceed the limit |
+| FFMPEG-01 | HIGH | FIXED | 2263849 | Bounded size-fit loop re-stats after each pass and fails clearly if over; lower audio bitrate for tiny targets. Tests: TestNextKbps, TestFitTargetRechecksSize. |
 | LIB-01 | HIGH | FIXED | 1d2cb75 | Quarantine unparsable index as library.json.corrupt-<unix>; block writes if quarantine fails. Test: TestOpenCorruptJSONPreservesOriginal. |
 | LIB-03 | HIGH | FIXED | 72ae101 | Log and retry failed index writes; dirty flag retained until a successful save. Test: TestPersistWriteFailureRetries. |
 | MAC-01 | HIGH | PENDING | — | Video PTS is taken at encoder-output time instead of from the captured sample (confirmed jitter) |
