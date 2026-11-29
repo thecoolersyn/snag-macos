@@ -591,23 +591,36 @@ func encodeArgs(src Source, o ExportOptions, enc string, kbps int, out string) [
 	for i, t := range active {
 		ain[i] = fmt.Sprintf("[0:a:%d]", t.Index)
 	}
-	if segs := keepSegments(o); len(segs) > 1 {
-		var cat string
-		for i, sg := range segs {
-			fc = append(fc, fmt.Sprintf("[0:v]trim=start=%s:end=%s,setpts=PTS-STARTPTS[sv%d]", f2(sg[0]), f2(sg[1]), i))
-			cat += fmt.Sprintf("[sv%d]", i)
-			for k, t := range active {
-				fc = append(fc, fmt.Sprintf("[0:a:%d]atrim=start=%s:end=%s,asetpts=PTS-STARTPTS[sa%d_%d]", t.Index, f2(sg[0]), f2(sg[1]), i, k))
-				cat += fmt.Sprintf("[sa%d_%d]", i, k)
+	if segs := keepSegments(o); len(segs) > 0 {
+		dur := o.End - o.Start
+		whole := len(segs) == 1 && segs[0][0] <= 0.001 && segs[0][1] >= dur-0.001
+		if !whole {
+			var cat string
+			for i, sg := range segs {
+				fc = append(fc, fmt.Sprintf("[0:v]trim=start=%s:end=%s,setpts=PTS-STARTPTS[sv%d]", f2(sg[0]), f2(sg[1]), i))
+				cat += fmt.Sprintf("[sv%d]", i)
+				for k, t := range active {
+					fc = append(fc, fmt.Sprintf("[0:a:%d]atrim=start=%s:end=%s,asetpts=PTS-STARTPTS[sa%d_%d]", t.Index, f2(sg[0]), f2(sg[1]), i, k))
+					cat += fmt.Sprintf("[sa%d_%d]", i, k)
+				}
+			}
+			if len(segs) == 1 {
+				// A leading or trailing cut leaves one segment; trim it directly
+				// instead of dropping the cut entirely.
+				vin = "[sv0]"
+				for k := range active {
+					ain[k] = fmt.Sprintf("[sa0_%d]", k)
+				}
+			} else {
+				outs := "[cv]"
+				for k := range active {
+					outs += fmt.Sprintf("[ca%d]", k)
+					ain[k] = fmt.Sprintf("[ca%d]", k)
+				}
+				fc = append(fc, fmt.Sprintf("%sconcat=n=%d:v=1:a=%d%s", cat, len(segs), len(active), outs))
+				vin = "[cv]"
 			}
 		}
-		outs := "[cv]"
-		for k := range active {
-			outs += fmt.Sprintf("[ca%d]", k)
-			ain[k] = fmt.Sprintf("[ca%d]", k)
-		}
-		fc = append(fc, fmt.Sprintf("%sconcat=n=%d:v=1:a=%d%s", cat, len(segs), len(active), outs))
-		vin = "[cv]"
 	}
 
 	var vf []string

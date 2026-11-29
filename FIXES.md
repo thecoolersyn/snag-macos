@@ -7,7 +7,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | LIB-02 | CRITICAL | FIXED | 9e3bb3f | Skip nil/empty-ID entries in `Library.Open`; warn and log the count. Regression: `TestOpenSkipsInvalidEntries` (panicked before fix). |
 | B-NET-02 | HIGH | FIXED | b4fffbe | Regex group index now requires n>=0; hostile .sxcu templates cannot panic. Test: TestRegexGroupNegativeIndex. |
 | B-FFMPEG-01 | HIGH | PENDING | — | Stream-copy ("Fast") trim copies from the preceding keyframe and yields the wrong duration |
-| B-FFMPEG-02 | HIGH | PENDING | — | Cuts that touch only the beginning or end of a clip are silently discarded |
+| B-FFMPEG-02 | HIGH | FIXED | 9dd942c | Always trim single non-full kept segments; table-driven args tests + ffprobe duration test. |
 | B-MAC-01 | HIGH | PENDING | — | Async VideoToolbox encoder errors are silently discarded |
 | EDGE-03 | HIGH | PENDING | — | macOS clips are always named "Desktop" — game name poll is unreachable with default settings |
 | FFMPEG-01 | HIGH | PENDING | — | "Fit X MB" export never re-checks size after the one corrective re-encode; long clips silently exceed the limit |
