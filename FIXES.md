@@ -40,7 +40,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-LIB-06 | MEDIUM | FIXED | 18e00ff | Sync temp file before rename and parent dir after (Windows skips dir sync). Test: TestWriteFileAtomicSyncsFileAndDir. |
 | BUILD-03 | MEDIUM | FIXED-UNVERIFIED | 6b2f591 | Distinct checksum asset names per platform; updaters accept new + legacy names. Verified YAML/bash/tests here; human: confirm a tagged release contains both files with correct hashes. |
 | BUILD-04 | MEDIUM | FIXED-UNVERIFIED | f99b522 | Checksums now contain bare DMG basename. Human: run build.sh on macOS and verify 'shasum -a 256 -c checksums-macos.txt' succeeds in bin/macos. |
-| BUILD-05 | MEDIUM | PENDING | — | macOS release upload races release creation in the Windows release workflow |
+| BUILD-05 | MEDIUM | FIXED-UNVERIFIED | b8e640e | macOS release upload waits for release creation with bounded retry. Human: push a tag and confirm both Windows and macOS assets land on one release. |
 | EDGE-07 | MEDIUM | PENDING | — | Corrupted settings.json silently resets every preference and is overwritten on the next save |
 | FE-02 | MEDIUM | PENDING | — | Backend call failures are silently unhandled across clip/library/player actions |
 | FE-03 | MEDIUM | PENDING | — | Failed GPU re-probe leaves the "Test again" button permanently stuck |
