@@ -2,6 +2,7 @@ package config
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -186,5 +187,31 @@ func TestOpenQuarantinesCorruptSettings(t *testing.T) {
 	got, err = os.ReadFile(matches[0])
 	if err != nil || !bytes.Equal(got, bad) {
 		t.Fatalf("quarantined copy was overwritten: %q, %v", got, err)
+	}
+}
+
+func TestSetPreservesUnknownSettings(t *testing.T) {
+	dir := t.TempDir()
+	initial := []byte(`{"codec":"hevc","futureOption":42,"nested":{"x":true}}`)
+	if err := os.WriteFile(filepath.Join(dir, "settings.json"), initial, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st, err := Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.Set(st.Get()); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "settings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]json.RawMessage
+	if err := json.Unmarshal(b, &got); err != nil {
+		t.Fatal(err)
+	}
+	if string(got["futureOption"]) != "42" || len(got["nested"]) == 0 {
+		t.Fatal("unknown settings were dropped")
 	}
 }

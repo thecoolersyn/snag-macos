@@ -284,6 +284,7 @@ type Store struct {
 	path    string
 	cur     Settings
 	blocked bool
+	raw     map[string]json.RawMessage
 }
 
 func Open(dataDir string) (*Store, error) {
@@ -293,6 +294,9 @@ func Open(dataDir string) (*Store, error) {
 		s := Defaults()
 		if uerr := json.Unmarshal(b, &s); uerr == nil {
 			st.cur = s
+			// Keep keys written by newer builds so a save from this version does
+			// not silently discard settings we do not understand yet.
+			_ = json.Unmarshal(b, &st.raw)
 		} else {
 			q := fmt.Sprintf("%s.corrupt-%d", st.path, time.Now().Unix())
 			if rerr := os.Rename(st.path, q); rerr != nil {
@@ -326,6 +330,21 @@ func (st *Store) Set(s Settings) (Settings, error) {
 	b, err := json.MarshalIndent(s, "", "  ")
 	if err != nil {
 		return st.cur, err
+	}
+	if len(st.raw) > 0 {
+		var merged map[string]json.RawMessage
+		if err := json.Unmarshal(b, &merged); err != nil {
+			return st.cur, err
+		}
+		for k, v := range st.raw {
+			if _, ok := merged[k]; !ok {
+				merged[k] = v
+			}
+		}
+		b, err = json.MarshalIndent(merged, "", "  ")
+		if err != nil {
+			return st.cur, err
+		}
 	}
 	if err := WriteFileAtomic(st.path, b); err != nil {
 		return st.cur, err
