@@ -32,7 +32,7 @@ func TestToastScaleUsesMonitorDPI(t *testing.T) {
 }
 
 func TestRunAfterExitBatchPreservesQuoting(t *testing.T) {
-	path, err := writeAfterExitBat(`del "C:\Program Files\Snag\old.exe"`)
+	path, err := writeAfterExitBat(AfterExitAction{Kind: AfterExitRemoveFile, Path: `C:\Program Files\Snag\old.exe`})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,7 +41,7 @@ func TestRunAfterExitBatchPreservesQuoting(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(b), `del "C:\Program Files\Snag\old.exe"`) {
+	if !strings.Contains(string(b), `del /F /Q "C:\Program Files\Snag\old.exe"`) {
 		t.Fatalf("batch mangled the command: %q", b)
 	}
 }

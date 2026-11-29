@@ -159,6 +159,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Avoid `cmd.exe`: use a detached `exec.Command(exe)` plus a small Go launcher that waits for the parent PID, or strictly validate paths (reject `%`, `&`, `|`, `^`, `!`) before embedding.
 - **Windows Considerations:** The `%TEMP%` batch file is world-readable in the user profile for the lifetime of the process; avoid writing executable scripts there.
 - **Verification:** Confirmed code path; exploitability is environment-dependent (hence Medium confidence).
+- **Remediation Status:** FIXED - `RunAfterExit` now accepts a typed `AfterExitAction` (launch/rmdir/remove) with an absolute path; shell metacharacters (`% & | ^ ! < > "`, CR/LF) are rejected and the batch line is generated from a fixed template rather than caller-supplied command text. All three callers (updater relaunch, installer directory removal and uninstaller deletion) were migrated. Verified: `go build`, `go vet` and `go test` pass on Windows, including new metacharacter tests.
 
 ### [WIN-009] SXCU URL validation misses hostname-to-private-IP SSRF
 
@@ -209,6 +210,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Use a COM `IShellLink` implementation via `go-ole` (already an indirect dependency) and remove the PowerShell subprocess entirely, or pass `-ExecutionPolicy Restricted` with `-Command` if policy does not block the inline script.
 - **Windows Considerations:** Endpoint detection rules often flag `ExecutionPolicy Bypass`; removing it reduces false positives.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - shortcut creation now calls a native `IShellLink`/`IPersistFile` COM implementation (`internal/winapi/shortcut_windows.go`) on a locked OS thread with COM initialization; no `powershell.exe` process and no `-ExecutionPolicy Bypass` remain. COM pointers stay `unsafe.Pointer` throughout. Verified: `go build`, `go vet`, `go test` pass on Windows; live .lnk creation is not verifiable in this headless environment.
 
 ### [WIN-016] Wails-bound path APIs accept arbitrary filesystem paths from the webview
 

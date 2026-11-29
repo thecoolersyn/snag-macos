@@ -133,7 +133,7 @@ func (c *Core) restartForUpdate() error {
 	if err != nil {
 		return err
 	}
-	if err := winapi.RunAfterExit(`start "" "` + exe + `"`); err != nil {
+	if err := winapi.RunAfterExit(winapi.AfterExitAction{Kind: winapi.AfterExitLaunch, Path: exe}); err != nil {
 		return err
 	}
 	go c.app.Quit()

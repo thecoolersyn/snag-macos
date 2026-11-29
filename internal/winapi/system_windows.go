@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"syscall"
@@ -169,18 +170,10 @@ func Drives() []Drive {
 	return out
 }
 
-// cheaper than hand-rolling IShellLink
+// CreateShortcut writes a .lnk through IShellLink directly (see
+// shortcut_windows.go). No PowerShell process and no ExecutionPolicy Bypass.
 func CreateShortcut(lnk, target, workDir, args string) error {
-	q := func(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
-	script := "$s=(New-Object -ComObject WScript.Shell).CreateShortcut(" + q(lnk) + ");" +
-		"$s.TargetPath=" + q(target) + ";$s.WorkingDirectory=" + q(workDir) + ";$s.Arguments=" + q(args) + ";" +
-		"$s.IconLocation=" + q(target+",0") + ";$s.Save()"
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
-	HideConsole(cmd, false)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return errors.New(strings.TrimSpace(string(out)))
-	}
-	return nil
+	return createShellLink(lnk, target, workDir, args)
 }
 
 func CloseProcess(image string) {
@@ -195,15 +188,39 @@ func CloseProcess(image string) {
 	}
 }
 
-// writeAfterExitBat puts the caller's command in a batch file so cmd.exe never
-// has to parse nested quoting from Go's argument escaping.
-func writeAfterExitBat(command string) (string, error) {
+// writeAfterExitBat builds a batch file from a typed AfterExitAction. The
+// caller never supplies shell text, so %VAR%, &, |, ^ and ! cannot be injected.
+func safeAfterExitPath(path string) error {
+	if path == "" || !filepath.IsAbs(path) {
+		return errors.New("after-exit path must be absolute")
+	}
+	if strings.ContainsAny(path, "%&|^!<>\"\r\n") {
+		return errors.New("after-exit path contains shell metacharacters")
+	}
+	return nil
+}
+
+func writeAfterExitBat(a AfterExitAction) (string, error) {
+	if err := safeAfterExitPath(a.Path); err != nil {
+		return "", err
+	}
+	var line string
+	switch a.Kind {
+	case AfterExitLaunch:
+		line = `start "" "` + a.Path + `"`
+	case AfterExitRemoveDir:
+		line = `rmdir /S /Q "` + a.Path + `"`
+	case AfterExitRemoveFile:
+		line = `del /F /Q "` + a.Path + `"`
+	default:
+		return "", errors.New("unknown after-exit action")
+	}
 	f, err := os.CreateTemp("", "snag-after-*.bat")
 	if err != nil {
 		return "", err
 	}
 	defer f.Close()
-	if _, err := io.WriteString(f, "@echo off\r\nping 127.0.0.1 -n 3 >nul\r\n"+command+"\r\ndel \"%~f0\"\r\n"); err != nil {
+	if _, err := io.WriteString(f, "@echo off\r\nping 127.0.0.1 -n 3 >nul\r\n"+line+"\r\ndel \"%~f0\"\r\n"); err != nil {
 		os.Remove(f.Name())
 		return "", err
 	}
@@ -211,8 +228,8 @@ func writeAfterExitBat(command string) (string, error) {
 }
 
 // an exe can't delete itself
-func RunAfterExit(command string) error {
-	bat, err := writeAfterExitBat(command)
+func RunAfterExit(a AfterExitAction) error {
+	bat, err := writeAfterExitBat(a)
 	if err != nil {
 		return err
 	}

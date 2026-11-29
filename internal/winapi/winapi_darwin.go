@@ -336,8 +336,23 @@ func CloseProcess(image string) {
 
 func CreateShortcut(_, _, _, _ string) error { return errors.New("not supported on macOS") }
 
-func RunAfterExit(command string) error {
-	// Run after this process exits, without shell quoting surprises.
-	script := fmt.Sprintf("while kill -0 %d 2>/dev/null; do sleep 0.1; done; %s", os.Getpid(), command)
-	return helper.StartDetached(exec.Command("sh", "-c", script))
+func RunAfterExit(a AfterExitAction) error {
+	// The macOS build never schedules Windows cleanup, but keep the typed API
+	// and avoid passing a caller-supplied command to a shell.
+	if a.Path == "" {
+		return errors.New("after-exit path is empty")
+	}
+	var argv []string
+	switch a.Kind {
+	case AfterExitLaunch:
+		argv = []string{a.Path}
+	case AfterExitRemoveDir:
+		argv = []string{"rm", "-rf", "--", a.Path}
+	case AfterExitRemoveFile:
+		argv = []string{"rm", "-f", "--", a.Path}
+	default:
+		return errors.New("unknown after-exit action")
+	}
+	script := fmt.Sprintf("while kill -0 %d 2>/dev/null; do sleep 0.1; done", os.Getpid())
+	return helper.StartDetached(exec.Command("sh", "-c", script+" \"$@\"", "sh", argv...))
 }

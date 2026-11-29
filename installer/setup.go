@@ -404,9 +404,9 @@ func (s *SetupService) uninstallNow(o UninstallOptions) {
 			}
 		}
 		if ours {
-			winapi.RunAfterExit(`rmdir /S /Q "` + appDir + `"`)
+			winapi.RunAfterExit(winapi.AfterExitAction{Kind: winapi.AfterExitRemoveDir, Path: appDir})
 		} else {
-			winapi.RunAfterExit(`del /F /Q "` + filepath.Join(appDir, "Uninstall Snag.exe") + `"`)
+			winapi.RunAfterExit(winapi.AfterExitAction{Kind: winapi.AfterExitRemoveFile, Path: filepath.Join(appDir, "Uninstall Snag.exe")})
 		}
 	}
 }
