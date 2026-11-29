@@ -3,7 +3,7 @@ import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { api, type AudioDevice } from "@/lib/api";
 import { Row, Section, type SectionProps } from "../parts";
-import { isMac } from "@/lib/platform";
+import { isMac, supportsPerProcessAudio } from "@/lib/platform";
 
 export function AudioSection({ s, set }: SectionProps) {
   const [devices, setDevices] = useState<{ outputs: AudioDevice[]; inputs: AudioDevice[] }>({ outputs: [], inputs: [] });
@@ -19,8 +19,11 @@ export function AudioSection({ s, set }: SectionProps) {
         <Switch checked={s.captureSystemAudio} onCheckedChange={(v) => set({ captureSystemAudio: v })} />
       </Row>
       {s.captureSystemAudio && (
-        <Row title="Discord on its own track" desc={isMac() ? "ScreenCaptureKit exposes one system track on macOS" : "Mute friends later without losing game sound. Windows 11"}>
-          <Switch checked={s.separateVoice} onCheckedChange={(v) => set({ separateVoice: v })} />
+        <Row
+          title="Discord on its own track"
+          desc={isMac() ? "ScreenCaptureKit exposes one system track on macOS" : supportsPerProcessAudio() ? "Mute friends later without losing game sound" : "Requires Windows 11"}
+        >
+          <Switch checked={s.separateVoice} disabled={!supportsPerProcessAudio()} onCheckedChange={(v) => set({ separateVoice: v })} />
         </Row>
       )}
       {s.captureSystemAudio && (

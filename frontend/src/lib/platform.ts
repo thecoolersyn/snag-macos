@@ -6,6 +6,14 @@ export function isMac(): boolean {
   return useStore.getState().boot?.platform?.os === "darwin";
 }
 
+// Per-process audio capture was added in Windows 11 (build 22000).
+export function supportsPerProcessAudio(): boolean {
+	if (isMac()) return false;
+	const version = useStore.getState().boot?.platform?.version ?? "";
+	const build = version.match(/10\.0\.(\d+)/);
+	return build ? Number(build[1]) >= 22000 : false;
+}
+
 export function platformName(): string {
   return isMac() ? "macOS" : "Windows";
 }

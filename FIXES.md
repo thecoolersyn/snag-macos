@@ -121,7 +121,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | BUILD-16 | LOW | FIXED | d6ce8ce | Plain go build links at macOS 13.0 via cgo LDFLAGS. Verified linker target; SDK-26 objects still warn. |
 | BUILD-17 | LOW | FIXED | 122bca0 | Windows CI runs go test ./... (root + installer included). Verified YAML parse; human: confirm the CI job passes on Windows. |
 | B-FFMPEG-07 | LOW | FIXED | d3d6cbb | Discord limits defined once in lib/limits.ts and used by UI/mock. Verified tsc/build. |
-| WIN-12 | LOW | PENDING | — | Windows 10 advertises Windows 11-only per-process audio toggle |
+| WIN-12 | LOW | FIXED-UNVERIFIED | 396d672 | Per-process audio toggle disabled below Windows 11 build 22000. Human: check the setting is disabled on Windows 10 and enabled on Windows 11. |
 | PERF-04 | INFO | PENDING | — | Replay buffer has no byte cap by default; segment capacity is inherited upward and never shrinks |
 | B-FE-11 | INFO | PENDING | — | govulncheck finds no known Go vulnerabilities (offline run) |
 | FE-10 | INFO | PENDING | — | npm audit: 1 high advisory in Vite is dev-only, not in the shipped app |
