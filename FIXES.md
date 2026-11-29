@@ -27,7 +27,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-EDGE-02 | HIGH | FIXED-UNVERIFIED | bc7ffd1 | Permission relaunch uses fresh-instance helper and waits before quitting old instance. Human: deny Screen Recording, grant it in System Settings, click Allow Screen Recording, confirm the menu-bar icon stays. |
 | EDGE-02 | HIGH | FIXED | f449bbf | Smart Mode is Windows-only in backend and UI; previously saved macOS value no longer blocks auto-start. Test: TestSmartModeOnlyActiveOnWindows. |
 | BUILD-01 | HIGH | BLOCKED | 86d32d3 | See ledger note: licensing decision, recommended LGPL-only build. |
-| B-NET-08 | MEDIUM | PENDING | — | Uploader redirects forward custom authentication headers to a different host |
+| B-NET-08 | MEDIUM | FIXED | 33aa6cb | CheckRedirect rejects cross-origin redirects so custom auth headers cannot leak. Test: TestUploadRefusesCrossOriginRedirect. |
 | FE-01 | MEDIUM | PENDING | — | `?mock` backend bypass is compiled into production builds (no DEV gate) |
 | NET-03 | MEDIUM | PENDING | — | In-app FFmpeg download silently skips SHA-256 verification when the checksum cannot be read |
 | NET-04 | MEDIUM | PENDING | — | macOS stores the AI key in Keychain via a command-line argument, exposing it in the process list |

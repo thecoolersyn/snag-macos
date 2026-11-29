@@ -113,3 +113,30 @@ func TestRegexGroupNegativeIndex(t *testing.T) {
 		t.Fatalf("expand with negative regex group = %q, %v; want empty, nil", got, err)
 	}
 }
+
+func TestUploadRefusesCrossOriginRedirect(t *testing.T) {
+	leaked := ""
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		leaked = r.Header.Get("X-Api-Key")
+		w.WriteHeader(http.StatusOK)
+		io.WriteString(w, "https://example.invalid/clip.mp4")
+	}))
+	defer target.Close()
+	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL+"/up", http.StatusFound)
+	}))
+	defer source.Close()
+
+	p := filepath.Join(t.TempDir(), "clip.mp4")
+	if err := os.WriteFile(p, []byte("video"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	u := SXCU{Name: "redirect", RequestMethod: "POST", RequestURL: source.URL + "/up",
+		Body: "Binary", Headers: map[string]string{"X-Api-Key": "SUPERSECRET"}}
+	if _, err := u.Upload(context.Background(), p, nil); err == nil {
+		t.Fatal("cross-origin redirect was followed")
+	}
+	if leaked != "" {
+		t.Fatalf("API key leaked to redirect target: %q", leaked)
+	}
+}

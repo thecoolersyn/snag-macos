@@ -463,6 +463,13 @@ func sortedKeys(m map[string]string) []string {
 	return keys
 }
 
+func sameOrigin(a, b *url.URL) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	return strings.EqualFold(a.Scheme, b.Scheme) && strings.EqualFold(a.Host, b.Host)
+}
+
 func (u SXCU) Upload(ctx context.Context, path string, progress func(done, total int64)) (Result, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -541,7 +548,19 @@ func (u SXCU) Upload(ctx context.Context, path string, progress func(done, total
 		req.Header.Set(k, v)
 	}
 
-	resp, err := (&http.Client{Timeout: 20 * time.Minute}).Do(req)
+	client := &http.Client{
+		Timeout: 20 * time.Minute,
+		CheckRedirect: func(next *http.Request, via []*http.Request) error {
+			// Custom headers (API keys included) are not stripped by net/http on
+			// cross-host redirects, unlike Authorization. Refuse the hop instead
+			// of sending credentials to a host the uploader did not name.
+			if len(via) > 0 && !sameOrigin(next.URL, via[0].URL) {
+				return fmt.Errorf("refusing cross-origin redirect to %s", next.URL.Host)
+			}
+			return nil
+		},
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return Result{}, err
 	}
