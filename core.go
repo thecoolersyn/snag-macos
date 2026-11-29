@@ -161,6 +161,18 @@ func (c *Core) Tools() ffmpeg.Tools {
 	return c.tools
 }
 
+func encoderListForProbe(goos string, generic, mac []ffmpeg.Encoder) []ffmpeg.Encoder {
+	if goos == "darwin" {
+		// Never substitute the generic ffmpeg -encoders list on macOS: it
+		// contains NVENC/AMF/x264 choices the capture path cannot use.
+		return mac
+	}
+	if len(mac) > 0 {
+		return mac
+	}
+	return generic
+}
+
 func (c *Core) Encoders() []ffmpeg.Encoder {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -238,10 +250,7 @@ func (c *Core) probeTools(force bool) {
 	ctx, cancel := context.WithTimeout(c.ctx, 3*time.Minute)
 	defer cancel()
 	feats := ffmpeg.DetectFeatures(ctx, t.FFmpeg)
-	encs := ffmpeg.ProbeEncoders(ctx, t.FFmpeg)
-	if mac := platformEncoders(); len(mac) > 0 {
-		encs = mac
-	}
+	encs := encoderListForProbe(runtime.GOOS, ffmpeg.ProbeEncoders(ctx, t.FFmpeg), platformEncoders())
 	c.mu.Lock()
 	c.encoders, c.features = encs, feats
 	c.mu.Unlock()
