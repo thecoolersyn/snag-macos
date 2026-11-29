@@ -275,7 +275,7 @@ export function Onboarding() {
                 <Row dense title="Start capturing when Snag opens">
                   <Switch checked={s.autoStartBuffer} onCheckedChange={(v) => set({ autoStartBuffer: v })} />
                 </Row>
-                <Row dense title={isMac() ? "Start at login" : "Start with Windows"} desc="Opens quietly in the menu bar">
+                <Row dense title={isMac() ? "Start at login" : "Start with Windows"} desc={isMac() ? "Opens quietly in the menu bar" : "Opens quietly in the system tray"}>
                   <Switch checked={s.launchOnStartup} onCheckedChange={(v) => set({ launchOnStartup: v })} />
                 </Row>
               </div>

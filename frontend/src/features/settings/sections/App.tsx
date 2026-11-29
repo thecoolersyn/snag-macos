@@ -30,7 +30,7 @@ export function AppSection({ s, set }: SectionProps) {
           </div>
         </Row>
       )}
-      <Row title={isMac() ? "Start at login" : "Start with Windows"} desc="Opens quietly in the menu bar">
+      <Row title={isMac() ? "Start at login" : "Start with Windows"} desc={isMac() ? "Opens quietly in the menu bar" : "Opens quietly in the system tray"}>
         <Switch checked={s.launchOnStartup} onCheckedChange={(v) => set({ launchOnStartup: v })} />
       </Row>
       <Row title="Start in the tray" desc="No window on launch">

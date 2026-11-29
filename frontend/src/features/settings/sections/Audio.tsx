@@ -29,7 +29,7 @@ export function AudioSection({ s, set }: SectionProps) {
             className="min-w-[260px]"
             value={s.systemDeviceId || "default"}
             onChange={(v) => set({ systemDeviceId: v === "default" ? "" : v })}
-            options={[{ value: "default", label: "Windows default" }, ...devices.outputs.map((d) => ({ value: d.id, label: d.name }))]}
+            options={[{ value: "default", label: isMac() ? "System default" : "Windows default" }, ...devices.outputs.map((d) => ({ value: d.id, label: d.name }))]}
           />
         </Row>
       )}
@@ -47,7 +47,7 @@ export function AudioSection({ s, set }: SectionProps) {
             className="min-w-[260px]"
             value={s.micDeviceId || "default"}
             onChange={(v) => set({ micDeviceId: v === "default" ? "" : v })}
-            options={[{ value: "default", label: "Windows default" }, ...devices.inputs.map((d) => ({ value: d.id, label: d.name }))]}
+            options={[{ value: "default", label: isMac() ? "System default" : "Windows default" }, ...devices.inputs.map((d) => ({ value: d.id, label: d.name }))]}
           />
         </Row>
       )}
