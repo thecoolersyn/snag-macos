@@ -227,3 +227,9 @@ func TestSafeNameReservedWindowsDevices(t *testing.T) {
 		t.Fatalf("ordinary name changed: %q", got)
 	}
 }
+
+func TestDefaultBufferHasByteCap(t *testing.T) {
+	if Defaults().BufferMaxMB <= 0 {
+		t.Fatal("default replay buffer is unbounded")
+	}
+}

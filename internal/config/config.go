@@ -123,6 +123,7 @@ func Defaults() Settings {
 		VoicePhrase:          DefaultVoicePhrase,
 		VoiceSensitivity:     50,
 		BufferSeconds:        60,
+		BufferMaxMB:          1024, // bounds ultra/300s buffers; 0 keeps "no limit" explicit
 		CaptureSystemAudio:   true,
 		CaptureMic:           false,
 		Hotkeys:              d.Hotkeys,
