@@ -256,6 +256,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Move the semaphore acquire into the spawned goroutine and return a queued status immediately; apply a bounded non-blocking enqueue with an explicit "busy" error to the UI.
 - **Windows Considerations:** FFmpeg-driven shrink/export jobs can also saturate the single export worker; the fix should cover both paths.
 - **Verification:** Confirmed by source inspection; not load-tested (no native GUI session).
+- **Remediation Status:** FIXED - `SubmitTask` now hands off to a dedicated dispatcher via a non-blocking channel and returns immediately; the dispatcher owns the semaphore so a busy pool queues work instead of blocking the Wails caller (and no task is dropped). A saturated queue marks the job failed with an explicit error. `enqueue` uses a non-blocking send with the same busy error. Verified: `go test ./internal/jobs/ -count=1` passes on Windows, including the existing 100-task concurrency test.
 
 ---
 
@@ -577,6 +578,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Only assign `c.tools` after `Locate` and version probe succeed; on failure retain the last known-good set and report the error separately.
 - **Windows Considerations:** FFmpeg is commonly on a removable drive or downloaded at runtime on Windows, making transient failures plausible.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - `probeTools` now returns on a `Locate` error before assigning `c.tools`, retaining the last known-good set and logging a neutral warning. Verified: `go build ./...` and `go vet ./...` pass on Windows.
 
 ### [WIN-017] Diagnostics includes log lines that can contain local filesystem paths
 
@@ -641,6 +643,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Run `ffmpeg -version` with a short timeout during `Locate` and reject candidates that fail; surface the reason in `Tools()` status.
 - **Windows Considerations:** A partially downloaded `.part`/`.new` file or a DLL-missing GPL build are realistic Windows failures.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - `Locate` now runs a bounded (10 s) `ffmpeg -version` probe and skips candidates with no version; a corrupt/truncated binary is no longer cached as installed. Verified: new `TestLocateSkipsNonRunnableCandidate` passes on Windows.
 
 ---
 

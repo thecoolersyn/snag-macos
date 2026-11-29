@@ -93,14 +93,25 @@ type Manager struct {
 	mu      sync.Mutex
 	jobs    []*Job
 	queue   chan *Job
+	taskQ   chan taskRequest
 	taskSem chan struct{}
 	last    time.Time
 }
 
+// taskRequest is consumed by the task dispatcher, which owns semaphore
+// back-pressure so the bound SubmitTask call never waits on a busy pool.
+type taskRequest struct {
+	ctx    context.Context
+	cancel context.CancelFunc
+	job    *Job
+	fn     Task
+}
+
 func New(d Deps) *Manager {
 	purgePreviews(d.TmpDir)
-	m := &Manager{d: d, queue: make(chan *Job, 256), taskSem: make(chan struct{}, 8)}
+	m := &Manager{d: d, queue: make(chan *Job, 256), taskQ: make(chan taskRequest, 256), taskSem: make(chan struct{}, 8)}
 	go m.worker()
+	go m.taskDispatcher()
 	return m
 }
 
@@ -223,32 +234,59 @@ type Task func(ctx context.Context, progress func(float64)) (string, error)
 
 func (m *Manager) SubmitTask(kind, clipID, label string, fn Task) Job {
 	ctx, cancel := context.WithCancel(context.Background())
-	j := &Job{ID: newID(), ClipID: clipID, Kind: kind, Label: label, Status: "running", CreatedAt: time.Now().UnixMilli(), cancel: cancel}
-	m.taskSem <- struct{}{}
+	j := &Job{ID: newID(), ClipID: clipID, Kind: kind, Label: label, Status: "queued", CreatedAt: time.Now().UnixMilli(), cancel: cancel}
 	m.mu.Lock()
 	m.jobs = append([]*Job{j}, m.jobs...)
 	m.trimLocked()
 	res := snapshot(j)
 	m.mu.Unlock()
 	m.emit(true)
-	go func() {
-		defer func() { <-m.taskSem }()
-		out, err := fn(ctx, func(p float64) { m.setProgress(j, p) })
+	// Hand-off is non-blocking; the dispatcher owns the semaphore and runs the
+	// task when a slot frees. Nothing is dropped unless the queue itself is
+	// saturated, in which case the UI gets an explicit failure.
+	req := taskRequest{ctx: ctx, cancel: cancel, job: j, fn: fn}
+	select {
+	case m.taskQ <- req:
+	default:
 		cancel()
 		m.mu.Lock()
 		j.cancel = nil
-		switch {
-		case errors.Is(err, context.Canceled):
-			j.Status = "canceled"
-		case err != nil:
-			j.Status, j.Error = "failed", err.Error()
-		default:
-			j.Status, j.Progress, j.Output = "done", 1, out
-		}
+		j.Status, j.Error = "failed", "too many pending tasks; try again in a moment"
 		m.mu.Unlock()
 		m.emit(true)
-	}()
+	}
 	return res
+}
+
+func (m *Manager) taskDispatcher() {
+	for req := range m.taskQ {
+		m.taskSem <- struct{}{}
+		go func(req taskRequest) {
+			defer func() { <-m.taskSem }()
+			m.mu.Lock()
+			if req.ctx.Err() != nil {
+				m.mu.Unlock()
+				return
+			}
+			req.job.Status = "running"
+			m.mu.Unlock()
+			m.emit(true)
+			out, err := req.fn(req.ctx, func(p float64) { m.setProgress(req.job, p) })
+			req.cancel()
+			m.mu.Lock()
+			req.job.cancel = nil
+			switch {
+			case errors.Is(err, context.Canceled):
+				req.job.Status = "canceled"
+			case err != nil:
+				req.job.Status, req.job.Error = "failed", err.Error()
+			default:
+				req.job.Status, req.job.Progress, req.job.Output = "done", 1, out
+			}
+			m.mu.Unlock()
+			m.emit(true)
+		}(req)
+	}
 }
 
 func (m *Manager) Busy() bool {
@@ -266,9 +304,14 @@ func (m *Manager) enqueue(j *Job) Job {
 	m.mu.Lock()
 	m.jobs = append([]*Job{j}, m.jobs...)
 	m.trimLocked()
+	select {
+	case m.queue <- j:
+	default:
+		// Never block the Wails caller on a full export queue.
+		j.Status, j.Error = "failed", "too many queued jobs; try again in a moment"
+	}
 	res := snapshot(j)
 	m.mu.Unlock()
-	m.queue <- j
 	m.emit(true)
 	return res
 }

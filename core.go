@@ -323,11 +323,19 @@ func (c *Core) loadToolCache() {
 func (c *Core) probeTools(force bool) {
 	s := c.store.Get()
 	t, err := ffmpeg.Locate(s.FFmpegPath, s.FFmpegInstallDir(c.dataDir))
+	if err != nil {
+		// Keep the last known-good tool set: a transient path failure (drive
+		// offline, file locked by an update) must not make the app report
+		// "no FFmpeg" and disable capture.
+		slog.Warn("ffmpeg probe failed; keeping previous tools", "error", err)
+		c.pushStatus()
+		return
+	}
 	c.mu.Lock()
 	c.tools = t
 	have := len(c.encoders) > 0
 	c.mu.Unlock()
-	if err != nil || (have && !force) {
+	if have && !force {
 		c.pushStatus()
 		return
 	}

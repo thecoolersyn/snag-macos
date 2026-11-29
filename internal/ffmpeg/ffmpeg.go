@@ -60,13 +60,24 @@ func Locate(override, installDir string) (Tools, error) {
 			t.FFprobe = p
 		}
 		t.Version = version(c)
+		// A file that exists but cannot run (truncated download, missing DLL,
+		// wrong architecture) is not an installed FFmpeg. Keep looking.
+		if t.Version == "" {
+			continue
+		}
 		return t, nil
 	}
 	return Tools{}, errors.New("ffmpeg not found")
 }
 
+// versionProbeTimeout bounds a hung or broken candidate binary so Locate
+// cannot stall startup while probing every path.
+const versionProbeTimeout = 10 * time.Second
+
 func version(path string) string {
-	out, err := Output(context.Background(), path, "-hide_banner", "-version")
+	ctx, cancel := context.WithTimeout(context.Background(), versionProbeTimeout)
+	defer cancel()
+	out, err := Output(ctx, path, "-hide_banner", "-version")
 	if err != nil {
 		return ""
 	}
