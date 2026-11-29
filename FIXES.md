@@ -26,7 +26,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-PERF-01 | HIGH | PENDING | — | Measured live capture uses ~6-7% of a core in the tray process plus ~6.5% in the helper, vs README "Under 1% CPU" |
 | B-EDGE-02 | HIGH | FIXED-UNVERIFIED | bc7ffd1 | Permission relaunch uses fresh-instance helper and waits before quitting old instance. Human: deny Screen Recording, grant it in System Settings, click Allow Screen Recording, confirm the menu-bar icon stays. |
 | EDGE-02 | HIGH | FIXED | f449bbf | Smart Mode is Windows-only in backend and UI; previously saved macOS value no longer blocks auto-start. Test: TestSmartModeOnlyActiveOnWindows. |
-| BUILD-01 | HIGH | PENDING | — | Bundled arm64 FFmpeg is nonfree/GPLv3 and self-declares it is not legally redistributable |
+| BUILD-01 | HIGH | BLOCKED | bd53b52 | BLOCKED: licensing decision required. Options: (1) replace pinned eugeneware/ffmpeg-static b6.1.1 arm64 binary with an LGPL-only build and ship matching notices/source offer (RECOMMENDED); (2) keep the --enable-gpl --enable-nonfree binary and add GPLv3/nonfree texts, per-codec attribution and source offer (upstream still declares it unredistributable - not recommended); (3) build FFmpeg from source with only LGPL codecs needed for -c copy; (4) stop bundling FFmpeg and require a user-supplied binary. No code changed pending a human/legal decision. |
 | B-NET-08 | MEDIUM | PENDING | — | Uploader redirects forward custom authentication headers to a different host |
 | FE-01 | MEDIUM | PENDING | — | `?mock` backend bypass is compiled into production builds (no DEV gate) |
 | NET-03 | MEDIUM | PENDING | — | In-app FFmpeg download silently skips SHA-256 verification when the checksum cannot be read |
