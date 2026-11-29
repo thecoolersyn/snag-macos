@@ -397,8 +397,10 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
     private var gameAudio: AACEncoder?
     private var micAudio: AACEncoder?
     private var micEngine: AVAudioEngine?
+    private enum SoundSource { case game, mic }
     private let soundLock = NSLock()
-    private var lastSound = Date()
+    private var lastGameSound = Date()
+    private var lastMicSound = Date()
     private let silenceQueue = DispatchQueue(label: "gg.snag.silence", qos: .utility)
     private var activity: NSObjectProtocol?
 
@@ -421,16 +423,22 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
         self.options = options
     }
 
-    private func markSound() {
+    private func markSound(_ source: SoundSource) {
         soundLock.lock()
-        lastSound = Date()
+        switch source {
+        case .game: lastGameSound = Date()
+        case .mic: lastMicSound = Date()
+        }
         soundLock.unlock()
     }
 
-    private func soundAge() -> TimeInterval {
+    private func soundAge(_ source: SoundSource) -> TimeInterval {
         soundLock.lock()
         defer { soundLock.unlock() }
-        return Date().timeIntervalSince(lastSound)
+        switch source {
+        case .game: return Date().timeIntervalSince(lastGameSound)
+        case .mic: return Date().timeIntervalSince(lastMicSound)
+        }
     }
 
     func run() async throws {
@@ -540,7 +548,7 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
             encoder?.encode(pixel, pts: CMSampleBufferGetPresentationTimeStamp(buffer))
         case .audio:
             guard let floats = floats(from: buffer) else { return }
-            markSound()
+            markSound(.game)
             let pts = writer.ticks()
             let data = gameAudio?.encode(floats, pts: pts) ?? Data()
             if !data.isEmpty { writer.audio(data, pts: pts, mic: false) }
@@ -628,7 +636,7 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
             let pts = self.writer.ticks()
             let data = self.micAudio?.encode(floats, pts: pts) ?? Data()
             if !data.isEmpty { self.writer.audio(data, pts: pts, mic: true) }
-            self.markSound()
+            self.markSound(.mic)
         }
         do { try engine.start(); micEngine = engine }
         catch { writer.event(["type": "error", "message": "mic failed: \(error.localizedDescription)"]) }
@@ -639,17 +647,16 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
     private func startSilencePadding() {
         silenceQueue.asyncAfter(deadline: .now() + .seconds(1)) { [weak self] in
             guard let self = self else { return }
-            let silent = [Float](repeating: 0, count: 1024 * 2)
-            if self.soundAge() > 0.25 {
-                let pts = self.writer.ticks()
-                if self.options.systemAudio, let data = self.gameAudio?.encode(silent, pts: pts),
-                   !data.isEmpty {
-                    self.writer.audio(data, pts: pts, mic: false)
-                }
-                if self.options.mic, let data = self.micAudio?.encode(
-                    [Float](repeating: 0, count: 1024), pts: pts), !data.isEmpty {
-                    self.writer.audio(data, pts: pts, mic: true)
-                }
+            let pts = self.writer.ticks()
+            if self.options.systemAudio, self.soundAge(.game) > 0.25,
+               let data = self.gameAudio?.encode([Float](repeating: 0, count: 1024 * 2), pts: pts),
+               !data.isEmpty {
+                self.writer.audio(data, pts: pts, mic: false)
+            }
+            if self.options.mic, self.soundAge(.mic) > 0.25,
+               let data = self.micAudio?.encode([Float](repeating: 0, count: 1024), pts: pts),
+               !data.isEmpty {
+                self.writer.audio(data, pts: pts, mic: true)
             }
             self.startSilencePadding()
         }
