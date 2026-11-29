@@ -166,7 +166,21 @@ func Download(ctx context.Context, installDir string, below int, onProgress func
 		total = a.Size
 	}
 	pw := &progress.Writer{Total: total, Fn: onProgress}
-	_, err = io.Copy(io.MultiWriter(f, h, pw), resp.Body)
+	// a.Size is the pinned archive size; never stream more than that (plus one
+	// byte to detect an oversized response) regardless of Content-Length.
+	const maxArchiveSize = 200 << 20
+	limit := a.Size
+	if limit <= 0 || limit > maxArchiveSize {
+		limit = maxArchiveSize
+	}
+	if resp.ContentLength > limit {
+		f.Close()
+		return Tools{}, fmt.Errorf("archive is larger than %d bytes", limit)
+	}
+	written, err := io.Copy(io.MultiWriter(f, h, pw), io.LimitReader(resp.Body, limit+1))
+	if err == nil && written > limit {
+		err = fmt.Errorf("archive is larger than the pinned %d bytes", limit)
+	}
 	f.Close()
 	if err != nil {
 		return Tools{}, err

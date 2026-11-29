@@ -54,9 +54,18 @@ type Result struct {
 	Thumbnail   string `json:"thumbnail,omitempty"`
 }
 
+const (
+	maxSXCUSize       = 256 << 10 // uploaded definitions are small text files
+	maxSXCUPatternLen = 4096      // regex/response fields must not be unbounded
+	maxSXCUSourceLen  = 1 << 20   // matches the capped response body read
+)
+
 // old files use $json:...$ tokens and numeric argument values
 func ParseSXCU(b []byte) (SXCU, error) {
 	b = bytes.TrimPrefix(b, []byte("\xef\xbb\xbf"))
+	if len(b) > maxSXCUSize {
+		return SXCU{}, fmt.Errorf(".sxcu file is too large (max %d bytes)", maxSXCUSize)
+	}
 	var raw map[string]json.RawMessage
 	if err := json.Unmarshal(b, &raw); err != nil {
 		return SXCU{}, fmt.Errorf("not a valid .sxcu file: %w", err)
@@ -336,6 +345,15 @@ func unescapeSyntax(s string) string {
 }
 
 func regexGroup(src, pat, group string) (string, error) {
+	// RE2 is linear-time, but an imported uploader can still supply an
+	// arbitrarily large pattern or response body. Bound both inputs so a
+	// hostile .sxcu cannot turn an upload into a CPU/memory sink.
+	if len(pat) > maxSXCUPatternLen {
+		return "", fmt.Errorf("uploader regex is too long (max %d bytes)", maxSXCUPatternLen)
+	}
+	if len(src) > maxSXCUSourceLen {
+		return "", fmt.Errorf("uploader response is too large (max %d bytes)", maxSXCUSourceLen)
+	}
 	// .net (?<name>) vs go (?P<name>)
 	pat = strings.ReplaceAll(pat, "(?<", "(?P<")
 	pat = strings.ReplaceAll(pat, "(?P<=", "(?<=")

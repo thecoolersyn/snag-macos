@@ -70,9 +70,9 @@ func Download(ctx context.Context, dir string, onProgress func(done, total int64
 	}
 	client := &http.Client{}
 	pw := &progress.Writer{Total: kwsLibSize + kwsModelSize, Fn: onProgress}
-	get := func(url, sha string) (string, error) {
+	get := func(url, sha string, expected int64) (string, error) {
 		part := filepath.Join(dir, path.Base(url)+".part")
-		sum, err := fetch(ctx, client, url, part, pw)
+		sum, err := fetch(ctx, client, url, part, pw, expected)
 		if err != nil {
 			os.Remove(part)
 			return "", err
@@ -83,12 +83,12 @@ func Download(ctx context.Context, dir string, onProgress func(done, total int64
 		}
 		return part, nil
 	}
-	lib, err := get(kwsLibURL, kwsLibSHA)
+	lib, err := get(kwsLibURL, kwsLibSHA, kwsLibSize)
 	if err != nil {
 		return err
 	}
 	defer os.Remove(lib)
-	model, err := get(kwsModelURL, kwsModelSHA)
+	model, err := get(kwsModelURL, kwsModelSHA, kwsModelSize)
 	if err != nil {
 		return err
 	}
@@ -211,8 +211,10 @@ func exists(p string) bool {
 	return err == nil
 }
 
-// fetch writes the body to dst and returns its sha256 hex digest
-func fetch(ctx context.Context, client *http.Client, url, dst string, pw *progress.Writer) (string, error) {
+// fetch writes the body to dst and returns its sha256 hex digest. The body is
+// limited to expected+1 bytes: one extra byte is enough to detect an oversized
+// response without trusting a (spoofable) Content-Length header.
+func fetch(ctx context.Context, client *http.Client, url, dst string, pw *progress.Writer, expected int64) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
 	if err != nil {
 		return "", err
@@ -231,7 +233,10 @@ func fetch(ctx context.Context, client *http.Client, url, dst string, pw *progre
 		return "", err
 	}
 	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(f, h, pw), resp.Body)
+	written, err := io.Copy(io.MultiWriter(f, h, pw), io.LimitReader(resp.Body, expected+1))
+	if err == nil && written > expected {
+		err = fmt.Errorf("download is larger than the pinned %d bytes", expected)
+	}
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}

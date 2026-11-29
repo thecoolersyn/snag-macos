@@ -101,6 +101,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Reuse `config.SafeName` in `jobs.safeJobName` or extract the reserved-name logic into a shared helper used by both.
 - **Windows Considerations:** Win32 reserves these names in every directory and with any extension (`CON.mp4` is also invalid).
 - **Verification:** Confirmed by source comparison; runtime reproduction requires a Windows desktop session.
+- **Remediation Status:** FIXED - `safeJobName` now delegates to `config.SafeName`, so export names get the same Windows reserved-name (`CON`, `NUL`, `COM1`, `LPT1`, …) and trailing-dot normalization as clip names. Verified: `go test ./internal/jobs/` passes with a new reserved-name test.
 
 ---
 
@@ -188,6 +189,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Cap `.sxcu` file size, regex length and response-body size (response already limited to 1 MB), and reject patterns above a threshold.
 - **Windows Considerations:** None specific; applies wherever custom uploaders are imported.
 - **Verification:** Confirmed code path; practical exploitability not demonstrated (hence Medium confidence).
+- **Remediation Status:** FIXED - `.sxcu` files are capped at 256 KiB at parse time, uploader regex patterns at 4 KiB and response sources at 1 MiB before compilation/matching. Verified: `go test ./internal/upload/` passes with new limit regression tests.
 
 ### [WIN-015] Shortcut creation uses `ExecutionPolicy Bypass`
 
@@ -380,6 +382,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Wrap the response in `io.LimitReader(body, expectedSize+1)` and fail if the extra byte is present.
 - **Windows Considerations:** Target `%LOCALAPPDATA%\Snag\voice`; disk exhaustion affects the recording buffer dir on the same volume.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - `voice.fetch` now streams at most `expected+1` bytes and fails if the body exceeds the pinned size; `Content-Length` is not trusted as the sole guard. Verified: `go test ./internal/voice/` passes with a new oversized-body regression test.
 
 ### [WIN-030] Job preview cleanup runs only at startup
 
@@ -471,6 +474,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Reject bodies larger than a fixed cap (e.g. 256 MB for updates, 200 MB for FFmpeg) using `io.LimitReader`, and compare `Content-Length` to the expected asset size before downloading.
 - **Windows Considerations:** Downloads land next to the executable and in `%LOCALAPPDATA%\Snag\ffmpeg`; a full system drive also breaks the recording buffer.
 - **Verification:** Confirmed by source inspection; no malicious endpoint was used.
+- **Remediation Status:** FIXED - both updater and FFmpeg downloads now reject oversized `Content-Length` values and stream through `io.LimitReader` with an explicit byte cap (256 MB / 200 MB), failing when the body exceeds it. Verified: `go build`, `go vet` and `go test` pass on Windows.
 
 ### [WIN-024] Synchronous buffer write can occur while holding the ring mutex
 

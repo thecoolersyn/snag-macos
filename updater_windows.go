@@ -83,6 +83,7 @@ func (c *Core) fetchAndApply() (string, error) {
 		return rel.Tag, err
 	}
 	req.Header.Set("User-Agent", "snag/"+appVersion)
+	const maxUpdateSize = 256 << 20
 	resp, err = client.Do(req)
 	if err != nil {
 		return rel.Tag, err
@@ -91,8 +92,14 @@ func (c *Core) fetchAndApply() (string, error) {
 	if resp.StatusCode != 200 {
 		return rel.Tag, fmt.Errorf("download answered %s", resp.Status)
 	}
+	if resp.ContentLength > maxUpdateSize {
+		return rel.Tag, fmt.Errorf("update is larger than %d bytes", maxUpdateSize)
+	}
 	h := sha256.New()
-	_, err = io.Copy(io.MultiWriter(f, h), resp.Body)
+	written, err := io.Copy(io.MultiWriter(f, h), io.LimitReader(resp.Body, maxUpdateSize+1))
+	if err == nil && written > maxUpdateSize {
+		err = fmt.Errorf("update is larger than %d bytes", maxUpdateSize)
+	}
 	f.Close()
 	if err != nil {
 		os.Remove(tmp)

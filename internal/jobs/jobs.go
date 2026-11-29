@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"snag/internal/config"
 	"snag/internal/ffmpeg"
 )
 
@@ -444,12 +445,9 @@ func describe(o ExportOptions) string {
 }
 
 func safeJobName(name string) string {
-	return strings.Map(func(c rune) rune {
-		if strings.ContainsRune(`<>:"/\|?*`, c) || c < 32 {
-			return -1
-		}
-		return c
-	}, strings.TrimSpace(name))
+	// Reuse config.SafeName so export names get the same Windows reserved-name
+	// (CON, NUL, COM1, LPT1, ...) and trailing-dot handling as clip names.
+	return config.SafeName(name)
 }
 
 func (m *Manager) outputPath(j *Job) string {
