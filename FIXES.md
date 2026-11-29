@@ -17,7 +17,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | MAC-02 | HIGH | PENDING | — | Window capture silently degrades to full-display capture when the target window is not on screen |
 | REC-01 | HIGH | PENDING | — | Periodic PAT/PMT is folded into the video PID as garbage PES, not emitted as PSI |
 | REC-03 | HIGH | FIXED | 5877f05 | Guard 1+ptr in parsePAT/parsePMT; malformed PSI packets are dropped. Test: TestMalformedPSIPointerField. |
-| CONC-01 | HIGH | PENDING | — | Data race on Recorder.last between rapid Save calls (double hotkey) |
+| CONC-01 | HIGH | FIXED | c4ece4a | Read r.last under r.mu in both Save implementations. Test: TestSaveLastNoRace (-race, darwin). |
 | CONC-04 | HIGH | PENDING | — | AACEncoder and Capture fields mutated from several dispatch queues without synchronization (Swift helper) |
 | WIN-01 | HIGH | PENDING | — | Save() reads capture metadata without the mutex (data race) |
 | B-MAC-02 | HIGH | PENDING | — | `readErr` exit path leaks the running capture helper process |

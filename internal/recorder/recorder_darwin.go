@@ -604,11 +604,12 @@ func (r *Recorder) Save(seconds int) (SaveResult, error) {
 	tracks := append([]string(nil), r.tracks...)
 	codec := r.spec.Encoder
 	session := r.session
+	last := r.last
 	r.mu.Unlock()
 	res, next, err := SaveClip(SaveParams{
 		Ring: r.ring, Seconds: seconds, Settings: r.d.Settings(),
 		Tools: r.d.Tools(), Codec: codec, Tracks: tracks,
-		MicActive: r.micActive.Load(), Last: r.last, Session: session,
+		MicActive: r.micActive.Load(), Last: last, Session: session,
 		Saving: &r.saving,
 	})
 	if err == nil {
