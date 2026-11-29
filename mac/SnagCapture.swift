@@ -506,15 +506,14 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
         if options.systemAudio {
             try stream.addStreamOutput(self, type: .audio, sampleHandlerQueue: audioQueue)
         }
-        // App Nap would throttle the capture/encode queues when the app is
-        // hidden behind a fullscreen game. Hold a latency-critical activity
-        // for exactly the lifetime of the stream, then release it in stop().
+        writer.event(["type": "stage", "name": "startCapture"])
+        try await stream.startCapture()
+        // Only hold the assertion once the stream actually started; starting it
+        // before startCapture leaks App Nap suppression on a failed startup.
         activity = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .latencyCritical],
             reason: "Snag screen capture and encoding")
         writer.event(["type": "appNap", "disabled": true])
-        writer.event(["type": "stage", "name": "startCapture"])
-        try await stream.startCapture()
         self.stream = stream
         writer.event(["type": "ready", "width": options.width, "height": options.height,
                       "fps": options.fps, "display": index, "windowID": Int(options.windowID),
