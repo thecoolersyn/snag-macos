@@ -26,8 +26,8 @@ if errorlevel 1 (
 echo.
 echo [1/5] Installing frontend packages
 pushd frontend
-rem install every time so new dependencies land, it is quick when nothing changed
-call npm install --no-audit --no-fund
+rem locked install: CI must not rewrite package.json or package-lock.json
+call npm ci --no-audit --no-fund
 if errorlevel 1 goto :npmfail
 
 echo.
@@ -39,9 +39,14 @@ popd
 echo.
 echo [3/5] Fetching Go modules
 set GOTOOLCHAIN=auto
-go mod tidy
+go mod download
 if errorlevel 1 (
-  echo go mod tidy failed. Check your internet connection.
+  echo go mod download failed. Check your internet connection.
+  exit /b 1
+)
+go mod tidy -diff
+if errorlevel 1 (
+  echo go.mod or go.sum is out of sync; run go mod tidy locally and commit the result.
   exit /b 1
 )
 

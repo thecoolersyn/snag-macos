@@ -114,8 +114,8 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | PERF-02 | LOW | FIXED | c5ea47d | Muxer caches PAT/PMT and reuses PES/output buffers; packets written in place. Bench: 65.3KB/3 allocs/15.3us -> 0B/0 allocs/4.46us. Test: BenchmarkMuxVideoFrame. |
 | PERF-03 | LOW | FIXED-UNVERIFIED | a7252f4 | WASAPI poll interval 10ms -> 50ms (100 -> 20 wakeups/s). Human: on Windows, verify audio continuity and sync during capture after the change. |
 | FFMPEG-08 | LOW | FIXED | 160ae62 | Canceling a queued job emits jobs:changed. Test: TestCancelQueuedJobEmitsChange. |
-| B-BUILD-06 | LOW | FIXED | 1e5957b | Local macOS builds default updateRepo to empty so self-update is disabled; CI still sets SNAG_REPO. Verified bash -n. |
-| BUILD-09 | LOW | PENDING | — | Windows release/CI builds mutate tracked manifests (npm install, go mod tidy) instead of locked installs |
+| B-BUILD-06 | LOW | FIXED | a07c840 | Local macOS builds default updateRepo to empty so self-update is disabled; CI still sets SNAG_REPO. Verified bash -n. |
+| BUILD-09 | LOW | FIXED | aadcc06 | Windows build uses npm ci and go mod tidy -diff; verified locally. Human: run build.bat on Windows and confirm no tracked manifest changes. |
 | BUILD-13 | LOW | PENDING | — | macOS and Windows stamp different version string formats from the same tag |
 | BUILD-15 | LOW | PENDING | — | SIL OFL font license texts are not distributed with the app, and README under-reports the bundled fonts |
 | BUILD-16 | LOW | PENDING | — | Plain `go build` links at macOS 11.0 despite a declared 13.0 minimum |
