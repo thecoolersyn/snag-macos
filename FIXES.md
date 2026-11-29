@@ -100,7 +100,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FE-07 | LOW | FIXED-UNVERIFIED | ff52f0e | Any cut now marks export as re-encoded in UI, matching backend canCopy. Human: add a cut outside the trim and confirm the UI no longer promises instant original quality. |
 | FFMPEG-03 | LOW | FIXED | 973eb07 | Merge names use the shared safeJobName sanitizer. Test: TestSafeJobName. |
 | FFMPEG-05 | LOW | FIXED | ec2a855 | Extraction/move .part temps cleaned up via defer. Test: TestExtractLeavesNoPartFiles. |
-| FFMPEG-07 | LOW | PENDING | — | Shrink result that is not ≥10% smaller is discarded but the clip is still marked "shrunk" |
+| FFMPEG-07 | LOW | FIXED | f4fd111 | Discarded shrinks no longer set Shrunk flag. Test: TestShrinkWorthKeeping. |
 | NET-02 | LOW | FIXED | 24a3a95 | Check NewRequestWithContext errors at all 8 call sites (updaters, fetchSum, ffmpeg download). Tests: TestFetchSumBadURL, TestFetchChecksumBadURL. |
 | CONC-08 | LOW | PENDING | — | macOS capture calls `cmd.Wait()` before all stdout reads are complete |
 | EDGE-15 | LOW | PENDING | — | A second instance performs full initialization (and deletes update backups) before the single-instance check |

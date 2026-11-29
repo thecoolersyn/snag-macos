@@ -59,3 +59,15 @@ func TestReplaceOriginalFailureKeepsSource(t *testing.T) {
 		t.Fatal("staging copy was left behind")
 	}
 }
+
+func TestShrinkWorthKeeping(t *testing.T) {
+	if shrinkWorthKeeping(1000, 950) {
+		t.Fatal("a 5% reduction should be discarded")
+	}
+	if !shrinkWorthKeeping(1000, 900) {
+		t.Fatal("a 10% reduction should be kept")
+	}
+	if shrinkWorthKeeping(1000, 0) {
+		t.Fatal("a zero-byte output is not a successful shrink")
+	}
+}

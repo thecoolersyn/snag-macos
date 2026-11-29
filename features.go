@@ -126,9 +126,8 @@ func (c *Core) jobDone(j jobs.Job) {
 			return
 		}
 		// not worth a re-encode
-		if float64(st.Size()) > float64(orig.Size)*0.9 {
+		if !shrinkWorthKeeping(orig.Size, st.Size()) {
 			os.Remove(j.Output)
-			c.lib.Edit(orig.ID, func(cl *library.Clip) { cl.Shrunk = true })
 			return
 		}
 		if err := os.Rename(j.Output, orig.Path); err != nil {
@@ -144,6 +143,12 @@ func (c *Core) jobDone(j jobs.Job) {
 			}
 		})
 	}
+}
+
+// A shrink that is less than 10% smaller is discarded, so it must not be
+// reported to the user as a successful shrink.
+func shrinkWorthKeeping(origSize, newSize int64) bool {
+	return origSize > 0 && newSize > 0 && float64(newSize) <= float64(origSize)*0.9
 }
 
 func humanBytes(n int64) string {
