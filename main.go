@@ -81,11 +81,16 @@ func main() {
 	})
 	core.app = app
 	core.setupTray()
+	// All settings application (including the initial hotkey registration) is
+	// routed through one ordered worker so startup registration cannot race a
+	// SaveSettings-triggered re-registration.
+	core.startApplyWorker()
 	// Wails only binds OS shortcuts once the application event loop is running,
-	// so register just after Run starts; registering earlier reports no conflicts.
+	// so enqueue registration just after Run starts; registering earlier reports
+	// no conflicts.
 	go func() {
 		time.Sleep(250 * time.Millisecond)
-		core.registerHotkeys()
+		core.requestHotkeysRegistration()
 	}()
 
 	launchedHidden := slices.Contains(os.Args[1:], "--tray")

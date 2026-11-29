@@ -28,6 +28,15 @@ import (
 	"snag/internal/winapi"
 )
 
+// applyRequest is processed by a single worker goroutine. Serializing through
+// a channel (rather than spawning one goroutine per save) guarantees that the
+// settings changes are applied in the same order in which they were persisted.
+type applyRequest struct {
+	seq        uint64
+	prev, next config.Settings
+	hotkeysOnly bool
+}
+
 type Core struct {
 	dataDir string
 	app     *application.App
@@ -39,6 +48,10 @@ type Core struct {
 
 	mu         sync.Mutex
 	applyMu    sync.Mutex
+	applyQ     chan applyRequest
+	applyWG    sync.WaitGroup
+	applySeq   uint64
+	applyClosed bool
 	saveWG     sync.WaitGroup
 	win        *application.WebviewWindow
 	tray       *application.SystemTray
@@ -55,6 +68,72 @@ type Core struct {
 	upd        updater
 	ctx        context.Context
 	cancel     context.CancelFunc
+}
+
+func (c *Core) startApplyWorker() {
+	c.applyMu.Lock()
+	defer c.applyMu.Unlock()
+	if c.applyQ != nil {
+		return
+	}
+	c.applyQ = make(chan applyRequest, 64)
+	c.applyWG.Add(1)
+	go func() {
+		defer c.applyWG.Done()
+		for req := range c.applyQ {
+			if req.hotkeysOnly {
+				// Startup registration shares this worker so it cannot race a
+				// settings-driven re-registration (WIN-013).
+				c.registerHotkeys()
+				continue
+			}
+			slog.Debug("applying settings", "seq", req.seq)
+			c.applySettings(req.prev, req.next)
+		}
+	}()
+}
+
+// enqueueApplyLocked assigns a monotonically increasing sequence while the
+// caller holds applyMu, so the queue order matches the order of persisted
+// changes even when SaveSettings is called concurrently.
+func (c *Core) enqueueApplyLocked(req applyRequest) error {
+	if c.applyQ == nil || c.applyClosed {
+		return errors.New("settings worker is not running")
+	}
+	c.applySeq++
+	req.seq = c.applySeq
+	select {
+	case c.applyQ <- req:
+		return nil
+	default:
+		return errors.New("too many pending settings changes")
+	}
+}
+
+func (c *Core) requestHotkeysRegistration() {
+	c.applyMu.Lock()
+	defer c.applyMu.Unlock()
+	if err := c.enqueueApplyLocked(applyRequest{hotkeysOnly: true}); err != nil {
+		slog.Warn("could not schedule startup hotkey registration", "error", err)
+	}
+}
+
+func (c *Core) closeApplyWorker() {
+	c.applyMu.Lock()
+	if c.applyClosed || c.applyQ == nil {
+		c.applyMu.Unlock()
+		return
+	}
+	c.applyClosed = true
+	close(c.applyQ)
+	c.applyMu.Unlock()
+	done := make(chan struct{})
+	go func() { c.applyWG.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		slog.Warn("shutdown: settings worker did not finish in time")
+	}
 }
 
 type downloadState struct {
@@ -400,6 +479,7 @@ func sweepStaging(clipsDir string) int {
 }
 
 func (c *Core) shutdown() {
+	c.closeApplyWorker()
 	// Hotkeys run saves in goroutines; give an in-flight remux a bounded chance
 	// to finish so it does not leave a staging .ts with no clip.
 	done := make(chan struct{})
@@ -511,9 +591,9 @@ func (c *Core) registerHotkeys() {
 	}
 }
 
+// applySettings runs only on the settings worker goroutine, which gives it an
+// implicit serialization lock and guarantees ordered application.
 func (c *Core) applySettings(prev, next config.Settings) {
-	c.applyMu.Lock()
-	defer c.applyMu.Unlock()
 	if prev.Hotkeys != next.Hotkeys {
 		c.registerHotkeys()
 	}

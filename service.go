@@ -91,6 +91,10 @@ func masked(cfg config.Settings) config.Settings {
 }
 
 func (s *SnagService) SaveSettings(next config.Settings) (config.Settings, error) {
+	// Hold applyMu across the persist + enqueue so concurrent saves are
+	// numbered in the same order in which they are written to disk. The single
+	// settings worker then applies them in that exact order (WIN-012).
+	s.c.applyMu.Lock()
 	prev := s.c.store.Get()
 	next.AIKey = prev.AIKey
 	// don't send a groq key to gemini
@@ -99,9 +103,16 @@ func (s *SnagService) SaveSettings(next config.Settings) (config.Settings, error
 	}
 	saved, err := s.c.store.Set(next)
 	if err != nil {
+		s.c.applyMu.Unlock()
 		return masked(prev), err
 	}
-	go s.c.applySettings(prev, saved)
+	queueErr := s.c.enqueueApplyLocked(applyRequest{prev: prev, next: saved})
+	s.c.applyMu.Unlock()
+	if queueErr != nil {
+		// The settings were persisted; tell the UI that applying them failed
+		// rather than silently leaving stale runtime state.
+		return masked(saved), queueErr
+	}
 	return masked(saved), nil
 }
 

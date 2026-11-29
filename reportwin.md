@@ -537,6 +537,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Send settings updates through a single buffered channel consumed by one goroutine, or include a monotonic revision and skip stale applications inside `applySettings`.
 - **Windows Considerations:** Windows-specific effects (hotkey re-registration, FFmpeg path move, autostart registry write) are the most visible symptoms.
 - **Verification:** Confirmed by source inspection; concurrency timing not exercised.
+- **Remediation Status:** FIXED - `SaveSettings` now holds `applyMu` while persisting and enqueueing a numbered `applyRequest`; a single worker goroutine consumes the queue, so settings are applied strictly in persistence order. Queue overflow/worker-unavailable errors are returned to the UI instead of silently dropping an apply. Verified: `go test -run TestEnqueueApply .` and `go vet .` pass on Windows.
 
 ### [WIN-013] Startup hotkey registration bypasses the settings mutex
 
@@ -553,6 +554,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Acquire `applyMu` in the startup goroutine, or move initial registration into `start()`/`applySettings` so there is a single path.
 - **Windows Considerations:** Wails `GlobalShortcut.Register` maps `cmd` to the Windows key; a stale binding is especially disruptive in games.
 - **Verification:** Confirmed by source inspection; timing-dependent symptom not reproduced.
+- **Remediation Status:** FIXED - startup registration now goes through `requestHotkeysRegistration()`, which enqueues a `hotkeysOnly` request onto the same worker that processes settings changes; `applyMu` is no longer held by the worker body, so there is a single ordered registration path. Verified: `go test ./...` (non-installer packages) and `go vet ./...` pass on Windows; live GUI shortcut behavior is not testable headless.
 
 ---
 
