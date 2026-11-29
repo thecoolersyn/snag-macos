@@ -217,7 +217,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
     folders: sortedFolders(),
     jobs,
     platform: { os: "darwin", version: "14.0", chip: "Apple M3 Pro", arch: "arm64" },
-    permissions: { screenRecording: "granted", microphone: "authorized" },
+    permissions: { screenRecording: "granted", microphone: "granted" },
     windows: [],
   }),
   UpdateClips: (ids: string[], p: Partial<Clip>) => {

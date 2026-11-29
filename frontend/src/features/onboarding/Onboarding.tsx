@@ -130,7 +130,7 @@ export function Onboarding() {
               </div>
             </div>
           )}
-          {isMac() && boot.permissions.microphone !== "authorized" && (
+          {isMac() && boot.permissions.microphone !== "granted" && (
             <div className="mb-6 rounded-card border border-line-soft bg-raised px-5 py-4">
               <h2 className="text-sm font-semibold">Microphone (optional)</h2>
               <p className="mt-1 text-xs text-muted">
