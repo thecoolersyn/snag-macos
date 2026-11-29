@@ -172,7 +172,12 @@ function status(): AppStatus {
   };
 }
 
-setInterval(() => emit("status", status()), 1000);
+// The timer is started only when the mock backend is actually selected, so a
+// production bundle never emits fake status events on its own.
+let statusTimer: number | undefined;
+export function startMock(): void {
+  if (statusTimer === undefined) statusTimer = window.setInterval(() => emit("status", status()), 1000);
+}
 
 function wave(n: number, seed: number) {
   const out: number[] = [];
@@ -373,6 +378,7 @@ const handlers: Record<string, (...a: any[]) => unknown> = {
 };
 
 export const mock = {
+  start: startMock,
   call: async (method: string, args: unknown[]) => {
     const h = handlers[method];
     return h ? h(...args) : undefined;

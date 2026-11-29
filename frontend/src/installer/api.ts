@@ -20,7 +20,7 @@ export type Options = { paths: Paths; downloadFFmpeg: boolean; startWithWindows:
 export type Progress = { step: string; pct: number; note: string; done: boolean; error: string };
 
 const params = new URLSearchParams(location.search);
-const mock = params.has("mock");
+const mock = import.meta.env.DEV && params.has("mock");
 const listeners = new Set<(p: Progress) => void>();
 
 function fakeRun(steps: [string, string][]) {

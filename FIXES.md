@@ -28,7 +28,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | EDGE-02 | HIGH | FIXED | f449bbf | Smart Mode is Windows-only in backend and UI; previously saved macOS value no longer blocks auto-start. Test: TestSmartModeOnlyActiveOnWindows. |
 | BUILD-01 | HIGH | BLOCKED | 86d32d3 | See ledger note: licensing decision, recommended LGPL-only build. |
 | B-NET-08 | MEDIUM | FIXED | 33aa6cb | CheckRedirect rejects cross-origin redirects so custom auth headers cannot leak. Test: TestUploadRefusesCrossOriginRedirect. |
-| FE-01 | MEDIUM | PENDING | — | `?mock` backend bypass is compiled into production builds (no DEV gate) |
+| FE-01 | MEDIUM | FIXED | 7feca28 | DEV-gated ?mock in app and installer; mock timer starts lazily. Verified: built production JS no longer contains the mock switch. |
 | NET-03 | MEDIUM | FIXED | e363add | FFmpeg download fails closed on missing/invalid checksum. Test: TestDownloadRequiresChecksum (local httptest). |
 | NET-04 | MEDIUM | FIXED-UNVERIFIED | 8bff7f5 | AI key now sent to keychain helper on stdin, not argv. Human: save an AI key on macOS, watch ps during the write, then restart Snag and confirm the saved key still works. |
 | NET-05 | MEDIUM | FIXED | 9bc2d06 | Imported .sxcu URLs require https and public hosts; loopback/private/link-local rejected. Test: TestParseSXCURejectsUnsafeRequestURL. |

@@ -223,7 +223,7 @@ const call = <T,>(method: string, ...args: unknown[]): Promise<T> => {
 };
 
 export async function connect(): Promise<Bootstrap> {
-  const wantMock = new URLSearchParams(location.search).has("mock");
+  const wantMock = import.meta.env.DEV && new URLSearchParams(location.search).has("mock");
   if (!wantMock) {
     try {
       return await call<Bootstrap>("GetBootstrap");
@@ -232,6 +232,7 @@ export async function connect(): Promise<Bootstrap> {
     }
   }
   useMock = true;
+  mock.start();
   return mock.call("GetBootstrap", []) as Promise<Bootstrap>;
 }
 
