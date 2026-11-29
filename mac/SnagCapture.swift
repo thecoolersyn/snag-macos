@@ -926,8 +926,16 @@ func main() async {
             do {
                 try FileManager.default.trashItem(at: url, resultingItemURL: nil)
             } catch {
-                // Fall back to deleting only when Trash is unavailable.
-                try? FileManager.default.removeItem(at: url)
+                // Never hide a permanent delete behind a success result: report
+                // it to Go so the UI can tell the user what actually happened.
+                do {
+                    try FileManager.default.removeItem(at: url)
+                    fputs("permanently deleted \(path): Trash is unavailable\n", stderr)
+                    exit(6)
+                } catch {
+                    fputs("could not move \(path) to Trash: \(error)\n", stderr)
+                    exit(7)
+                }
             }
         }
     case "copyfiles":

@@ -33,7 +33,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | NET-04 | MEDIUM | FIXED-UNVERIFIED | 8bff7f5 | AI key now sent to keychain helper on stdin, not argv. Human: save an AI key on macOS, watch ps during the write, then restart Snag and confirm the saved key still works. |
 | NET-05 | MEDIUM | FIXED | 9bc2d06 | Imported .sxcu URLs require https and public hosts; loopback/private/link-local rejected. Test: TestParseSXCURejectsUnsafeRequestURL. |
 | B-EDGE-11 | MEDIUM | FIXED | d5d51da | Scan skips pruning when clips directory is unreadable. Test: TestScanKeepsClipsOnUnavailableVolume. |
-| B-EDGE-12 | MEDIUM | PENDING | — | macOS "move to Trash" silently permanently deletes clips when Trash is unavailable |
+| B-EDGE-12 | MEDIUM | FIXED-UNVERIFIED | 562d2d5 | Trash fallback now exits non-zero with a clear 'permanently deleted' message. Human: delete a clip on a volume where Finder Trash is unavailable and confirm the warning. |
 | B-EDGE-13 | MEDIUM | PENDING | — | Quit/crash during a save leaves orphan staging `.ts` files and no clip |
 | B-FE-09 | MEDIUM | PENDING | — | Optimistic settings write is not rolled back when the backend rejects it |
 | B-FE-10 | MEDIUM | PENDING | — | Track mute/volume edits silently no-op when `mix` is empty while track rows are shown |
