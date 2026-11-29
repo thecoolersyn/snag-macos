@@ -116,7 +116,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FFMPEG-08 | LOW | FIXED | 160ae62 | Canceling a queued job emits jobs:changed. Test: TestCancelQueuedJobEmitsChange. |
 | B-BUILD-06 | LOW | FIXED | a07c840 | Local macOS builds default updateRepo to empty so self-update is disabled; CI still sets SNAG_REPO. Verified bash -n. |
 | BUILD-09 | LOW | FIXED | aadcc06 | Windows build uses npm ci and go mod tidy -diff; verified locally. Human: run build.bat on Windows and confirm no tracked manifest changes. |
-| BUILD-13 | LOW | PENDING | — | macOS and Windows stamp different version string formats from the same tag |
+| BUILD-13 | LOW | FIXED | 1368066 | macOS strips leading v from SNAG_VERSION, matching Windows. Verified bash -n; human: compare version strings from one tag on both OSes. |
 | BUILD-15 | LOW | PENDING | — | SIL OFL font license texts are not distributed with the app, and README under-reports the bundled fonts |
 | BUILD-16 | LOW | PENDING | — | Plain `go build` links at macOS 11.0 despite a declared 13.0 minimum |
 | BUILD-17 | LOW | PENDING | — | Windows CI never tests the root package or Windows-only installer code |
