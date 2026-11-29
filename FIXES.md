@@ -44,7 +44,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | EDGE-07 | MEDIUM | FIXED | da5392c | Corrupt settings.json quarantined; writes blocked if quarantine fails. Test: TestOpenQuarantinesCorruptSettings. |
 | FE-02 | MEDIUM | FIXED-UNVERIFIED | f8f776c | Backend call failures emit error toast centrally; refreshClips catches. Human: make a backend call fail (e.g. delete a missing clip) and confirm an error toast appears. |
 | FE-03 | MEDIUM | FIXED-UNVERIFIED | 06200a5 | Reprobe buttons use try/catch/finally so the spinner always clears. Human: make reprobe fail and confirm the button becomes usable again with an error toast. |
-| FFMPEG-06 | MEDIUM | PENDING | — | Replace-original moves the source to trash before copying the export; a failed move orphans the library entry |
+| FFMPEG-06 | MEDIUM | FIXED | e8d88fe | Replace-original stages and verifies export before trashing source. Tests: TestReplaceOriginalStagesBeforeTrashing, TestReplaceOriginalFailureKeepsSource. |
 | LIB-04 | MEDIUM | FIXED | ed94f2c | Add Library.Close to stop timers and persist synchronously; Core.shutdown calls it. Test: TestCloseFlushesPendingDebounce. |
 | LIB-05 | MEDIUM | FIXED | bc5ecd7 | DeleteFolder now saves first, then applies deletion and clears assignments. Test: TestDeleteFolderSaveFailureKeepsAssignments. |
 | LIB-06 | MEDIUM | PENDING | — | Worker flags thumbnails/sprites as generated when ffmpeg exits 0 without producing a file |

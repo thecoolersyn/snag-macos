@@ -60,6 +60,28 @@ func moveFile(from, to string) error {
 	return os.Remove(from)
 }
 
+// replaceOriginal stages the export next to the destination before touching
+// the source. A failed copy or trash leaves the library entry pointing at a
+// file that still exists; only a fully written file replaces the original.
+func replaceOriginal(origPath, exportPath, dest string, trash func(string) error) error {
+	tmp := dest + ".snag-new"
+	if err := moveFile(exportPath, tmp); err != nil {
+		return err
+	}
+	if st, err := os.Stat(tmp); err != nil || st.Size() == 0 {
+		os.Remove(tmp)
+		return errors.New("the replacement export is empty")
+	}
+	if err := trash(origPath); err != nil {
+		os.Remove(tmp)
+		return err
+	}
+	if err := os.Rename(tmp, dest); err != nil {
+		return err
+	}
+	return nil
+}
+
 func (c *Core) jobDone(j jobs.Job) {
 	s := c.store.Get()
 	switch j.Kind {
@@ -67,13 +89,14 @@ func (c *Core) jobDone(j jobs.Job) {
 		orig, ok := c.lib.Get(j.ClipID)
 		if j.Replace && ok {
 			dest := strings.TrimSuffix(orig.Path, filepath.Ext(orig.Path)) + ".mp4"
-			if err := platform.Current().Trash().Move(orig.Path); err != nil {
+			if err := replaceOriginal(orig.Path, j.Output, dest, func(p string) error {
+				return platform.Current().Trash().Move(p)
+			}); err != nil {
+				// The staged copy (if any) is still a valid clip; do not orphan it.
+				if _, statErr := os.Stat(dest + ".snag-new"); statErr == nil {
+					c.lib.Add(library.NewClip{Path: dest + ".snag-new", Game: orig.Game, Export: true, Folder: orig.Folder})
+				}
 				c.toast("error", "Could not replace the original: "+err.Error())
-				return
-			}
-			if err := moveFile(j.Output, dest); err != nil {
-				c.toast("error", "Trimmed copy kept in Exports: "+err.Error())
-				c.lib.Add(library.NewClip{Path: j.Output, Game: orig.Game, Export: true, Folder: orig.Folder})
 				return
 			}
 			c.lib.ReplaceFile(orig.ID, dest)
