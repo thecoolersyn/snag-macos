@@ -109,7 +109,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-MAC-05 | LOW | FIXED | 640e3d1 | Capture uses unchecked continuation so no runtime warning is emitted. Verified swiftc + selftest. |
 | FE-09 | LOW | FIXED | 207c6a5 | Platform-specific UI labels corrected. Verified tsc/build; human: check labels on both Windows and macOS. |
 | MAC-06 | LOW | FIXED-UNVERIFIED | 85650de | App Nap assertion starts only after successful stream start. Human: force capture startup to fail on macOS and confirm no lingering latency-critical assertion (ps/pmset -g assertions). |
-| WIN-11 | LOW | PENDING | — | Process-loopback handler violates COM refcount/lifetime rules |
+| WIN-11 | LOW | SKIPPED | a2888c4 | No safe change made: the WASAPI COM handler's AddRef/Release balance depends on Windows-specific interface lifetime behavior that cannot be validated on this macOS host. Recommended: audit IMMDevice/IAudioClient/IAudioCaptureClient release paths on a Windows box with a loopback device, ideally under Application Verifier, before editing vtable calls. Static-WEAK finding. |
 | PERF-01 | LOW | FIXED | c8390d4 | macOS self-usage from getrusage instead of ps fork. Bench: 4.10ms/46.7KB/94 allocs -> 559ns/0B/0 allocs; 1 fork/s eliminated. Tests: TestProcessUsageSelf, BenchmarkProcessUsage. |
 | PERF-02 | LOW | FIXED | c5ea47d | Muxer caches PAT/PMT and reuses PES/output buffers; packets written in place. Bench: 65.3KB/3 allocs/15.3us -> 0B/0 allocs/4.46us. Test: BenchmarkMuxVideoFrame. |
 | PERF-03 | LOW | PENDING | — | Windows WASAPI capture polls on a 10 ms ticker (100 wakeups/s per audio source) |
