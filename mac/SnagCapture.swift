@@ -528,7 +528,11 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
             activity = nil
             writer.event(["type": "appNap", "disabled": false])
         }
-        stream?.stopCapture { _ in }
+        stream?.stopCapture { error in
+            if let error = error {
+                self.writer.event(["type": "error", "message": "stream stop failed: \(error.localizedDescription)"])
+            }
+        }
         stream = nil
         micEngine?.stop()
         micEngine?.inputNode.removeTap(onBus: 0)
@@ -538,6 +542,9 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
         writer.event(["type": "error", "message": "stream stopped: \(error.localizedDescription)"])
+        // An unexpected stop leaves no frames coming; exiting lets Go's restart
+        // path recover immediately instead of waiting for the 8 s stall watchdog.
+        exit(5)
     }
 
     func stream(_ stream: SCStream, didOutputSampleBuffer buffer: CMSampleBuffer,
