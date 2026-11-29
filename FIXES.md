@@ -79,7 +79,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | EDGE-05 | MEDIUM | FIXED-UNVERIFIED | c904c92 | Onboarding offers Skip when FFmpeg is not ready on macOS. Human: launch a build without bundled FFmpeg and confirm onboarding can be completed. |
 | EDGE-06 | MEDIUM | FIXED | 8fc6663 | macOS encoder list never falls back to generic ffmpeg encoders. Test: TestEncoderListForProbe. |
 | EDGE-14 | MEDIUM | FIXED-UNVERIFIED | 52ffa78 | Hotkey registration deferred until Wails event loop is running. Human: bind a conflicting system hotkey, launch Snag, and confirm the conflict is reported. |
-| FE-04 | MEDIUM | PENDING | — | Viewer's global Space shortcut prevents keyboard activation of focused buttons |
+| FE-04 | MEDIUM | FIXED-UNVERIFIED | 937b5c0 | Viewer shortcuts skip focused interactive controls so Space/Enter work natively. Human: Tab to a button in the viewer and press Space; confirm the button activates instead of toggling playback. |
 | FE-05 | MEDIUM | PENDING | — | Escape in a viewer dialog also navigates away to the library |
 | FE-08 | MEDIUM | PENDING | — | Context-menu "Move to Trash" deletes a clip with no confirmation and no feedback |
 | BUILD-02 | MEDIUM | PENDING | — | Universal bundle mixes two different FFmpeg distributions; README provenance claim is false and the x64 slice has no license file |
