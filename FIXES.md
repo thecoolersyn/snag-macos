@@ -106,7 +106,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | EDGE-15 | LOW | SKIPPED | 49a91e0 | See ledger: needs pre-Wails cross-platform instance lock. |
 | FFMPEG-04 | LOW | FIXED | 80c6948 | Stale preview files purged at manager startup. Test: TestPurgePreviews. |
 | B-EDGE-15 | LOW | FIXED | 159ce25 | SafeName prefixes Windows reserved device names. Test: TestSafeNameReservedWindowsDevices. |
-| B-MAC-05 | LOW | PENDING | — | Leaked `CheckedContinuation` prints a Swift runtime warning on every capture |
+| B-MAC-05 | LOW | FIXED | 640e3d1 | Capture uses unchecked continuation so no runtime warning is emitted. Verified swiftc + selftest. |
 | FE-09 | LOW | PENDING | — | Platform-specific labels are wrong on the "other" OS |
 | MAC-06 | LOW | PENDING | — | App Nap assertion is started before capture and is never ended when startup fails (`stop()` is dead code) |
 | WIN-11 | LOW | PENDING | — | Process-loopback handler violates COM refcount/lifetime rules |

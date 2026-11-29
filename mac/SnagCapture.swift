@@ -1009,7 +1009,10 @@ func main() async {
             // Go owns the process lifetime and kills it on context cancel.
             // Do not watch stdin: a detached launch has stdin at EOF and would
             // shut the stream down before it ever starts.
-            await withCheckedContinuation { (_: CheckedContinuation<Void, Never>) in
+            // An unchecked continuation is intentional: the process is killed
+            // by Go, so this await never resumes. A checked continuation printed
+            // a Swift runtime warning on every capture.
+            await withUnsafeContinuation { (_: UnsafeContinuation<Void, Never>) in
                 DispatchQueue.main.async { RunLoop.main.run() }
             }
         } else {
