@@ -2,9 +2,11 @@ package winapi
 
 import (
 	_ "embed"
+	"log/slog"
 	"math"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 	"unsafe"
@@ -337,6 +339,11 @@ func overlayProc(hwnd, m, wp, lp uintptr) uintptr {
 	return r
 }
 
+var displayAffinityOK atomic.Bool
+
+// DisplayAffinityApplied reports whether SetWindowDisplayAffinity succeeded.
+func DisplayAffinityApplied() bool { return displayAffinityOK.Load() }
+
 // win32 windows get messages on the thread that created them
 func startOverlay() {
 	ready := make(chan struct{})
@@ -359,8 +366,14 @@ func startOverlay() {
 			wsExTopmost|wsExToolWindow|wsExTransparent|wsExLayered|wsExNoActivate,
 			uintptr(unsafe.Pointer(name)), 0, wsPopup, 0, 0, 10, 10, 0, 0, inst, 0)
 		if ovHwnd != 0 {
-			// otherwise the popup ends up in clips
-			procSetWindowDisplayAffinity.Call(ovHwnd, wdaExcludeCapture)
+			// otherwise the popup ends up in clips; report failure instead of
+			// claiming exclusion when the OS/driver refuses it.
+			r, _, _ := procSetWindowDisplayAffinity.Call(ovHwnd, wdaExcludeCapture)
+			if r != 0 {
+				displayAffinityOK.Store(true)
+			} else {
+				slog.Warn("toast window could not be excluded from capture")
+			}
 		}
 		close(ready)
 		var m msg

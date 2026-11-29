@@ -71,7 +71,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | MAC-03 | MEDIUM | FIXED-UNVERIFIED | 66eb19a | Unexpected SCK stream stop now emits error and exits for fast restart. Human: disrupt ScreenCaptureKit during capture (display sleep/wake) and confirm recovery without an 8s stall. |
 | WIN-03 | MEDIUM | SKIPPED | d3bd87a | See ledger: needs Windows COM device notifications, untestable here. |
 | WIN-04 | MEDIUM | FIXED-UNVERIFIED | 09d8f01 | Toast scale uses per-monitor DPI from GetDpiForMonitor. Windows test compiles here; human: on a mixed-DPI Windows setup, show toasts on each monitor and confirm consistent sizing. |
-| WIN-05 | MEDIUM | PENDING | — | SetWindowDisplayAffinity failure ignored; UI claims capture exclusion unconditionally |
+| WIN-05 | MEDIUM | FIXED-UNVERIFIED | 4479ac9 | Display affinity success tracked and exposed to UI. Human: on Windows, force SetWindowDisplayAffinity to fail and confirm the UI stops claiming exclusion. |
 | WIN-09 | MEDIUM | PENDING | — | Nested cmd.exe quoting in RunAfterExit can break relaunch/uninstall cleanup |
 | WIN-10 | MEDIUM | PENDING | — | Uninstall leaves Snag.exe.old and can leave the app installed |
 | EDGE-11 | MEDIUM | PENDING | — | Disk-backed ring buffer writes segments while holding the recorder mutex, stalling capture on slow/removable media |

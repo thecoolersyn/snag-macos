@@ -61,7 +61,7 @@ func (trayImpl) HidesFromDock() bool { return false }
 
 type popupImpl struct{}
 
-func (popupImpl) ExcludedFromCapture() bool { return true } // WDA_EXCLUDEFROMCAPTURE
+func (popupImpl) ExcludedFromCapture() bool { return winapi.DisplayAffinityApplied() }
 func (popupImpl) ActivatesApp() bool        { return false }
 
 type secretsImpl struct{}
