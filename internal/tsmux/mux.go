@@ -52,13 +52,13 @@ func (m *Muxer) Video(data []byte, pts int64, keyframe bool) []byte {
 	m.videoN++
 	var out []byte
 	if m.videoN%60 == 1 {
+		// Header() is already a pair of complete TS packets. It must be appended
+		// verbatim, not fed through chunks() which would restamp it as video PES.
 		out = append(out, m.Header()...)
 	}
-	out = append(out, m.pes(m.videoPID, 0xe0, data, pts)...)
-	packets := m.chunks(m.videoPID, out, keyframe)
 	// Mark RAI on the first packet only; repeating it on every packet would
 	// make tsbuf open a new segment mid-frame.
-	return packets
+	return append(out, m.chunks(m.videoPID, m.pes(m.videoPID, 0xe0, data, pts), keyframe)...)
 }
 
 // Audio writes one or more ADTS frames with a 90 kHz PTS.

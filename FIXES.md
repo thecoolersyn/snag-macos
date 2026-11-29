@@ -15,7 +15,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | LIB-03 | HIGH | FIXED | 72ae101 | Log and retry failed index writes; dirty flag retained until a successful save. Test: TestPersistWriteFailureRetries. |
 | MAC-01 | HIGH | PENDING | — | Video PTS is taken at encoder-output time instead of from the captured sample (confirmed jitter) |
 | MAC-02 | HIGH | PENDING | — | Window capture silently degrades to full-display capture when the target window is not on screen |
-| REC-01 | HIGH | PENDING | — | Periodic PAT/PMT is folded into the video PID as garbage PES, not emitted as PSI |
+| REC-01 | HIGH | FIXED | b6a237d | Header() appended verbatim in Video(); PSI cadence test over frames 1-61. |
 | REC-03 | HIGH | FIXED | 5877f05 | Guard 1+ptr in parsePAT/parsePMT; malformed PSI packets are dropped. Test: TestMalformedPSIPointerField. |
 | CONC-01 | HIGH | FIXED | c4ece4a | Read r.last under r.mu in both Save implementations. Test: TestSaveLastNoRace (-race, darwin). |
 | CONC-04 | HIGH | PENDING | — | AACEncoder and Capture fields mutated from several dispatch queues without synchronization (Swift helper) |
