@@ -88,15 +88,16 @@ type Deps struct {
 }
 
 type Manager struct {
-	d     Deps
-	mu    sync.Mutex
-	jobs  []*Job
-	queue chan *Job
-	last  time.Time
+	d       Deps
+	mu      sync.Mutex
+	jobs    []*Job
+	queue   chan *Job
+	taskSem chan struct{}
+	last    time.Time
 }
 
 func New(d Deps) *Manager {
-	m := &Manager{d: d, queue: make(chan *Job, 256)}
+	m := &Manager{d: d, queue: make(chan *Job, 256), taskSem: make(chan struct{}, 8)}
 	go m.worker()
 	return m
 }
@@ -108,6 +109,29 @@ func newID() string {
 }
 
 // snapshot copies a job without its cancel function. Caller must hold m.mu.
+// trimLocked keeps at most 40 jobs without dropping live ones.
+func (m *Manager) trimLocked() {
+	if len(m.jobs) <= 40 {
+		return
+	}
+	var running, finished []*Job
+	for _, j := range m.jobs {
+		if j.Status == "queued" || j.Status == "running" {
+			running = append(running, j)
+		} else {
+			finished = append(finished, j)
+		}
+	}
+	keep := 40 - len(running)
+	if keep < 0 {
+		keep = 0
+	}
+	if len(finished) > keep {
+		finished = finished[len(finished)-keep:]
+	}
+	m.jobs = append(append([]*Job{}, running...), finished...)
+}
+
 func snapshot(j *Job) Job {
 	out := *j
 	out.cancel = nil
@@ -183,15 +207,15 @@ type Task func(ctx context.Context, progress func(float64)) (string, error)
 func (m *Manager) SubmitTask(kind, clipID, label string, fn Task) Job {
 	ctx, cancel := context.WithCancel(context.Background())
 	j := &Job{ID: newID(), ClipID: clipID, Kind: kind, Label: label, Status: "running", CreatedAt: time.Now().UnixMilli(), cancel: cancel}
+	m.taskSem <- struct{}{}
 	m.mu.Lock()
 	m.jobs = append([]*Job{j}, m.jobs...)
-	if len(m.jobs) > 40 {
-		m.jobs = m.jobs[:40]
-	}
+	m.trimLocked()
 	res := snapshot(j)
 	m.mu.Unlock()
 	m.emit(true)
 	go func() {
+		defer func() { <-m.taskSem }()
 		out, err := fn(ctx, func(p float64) { m.setProgress(j, p) })
 		cancel()
 		m.mu.Lock()
@@ -224,9 +248,7 @@ func (m *Manager) Busy() bool {
 func (m *Manager) enqueue(j *Job) Job {
 	m.mu.Lock()
 	m.jobs = append([]*Job{j}, m.jobs...)
-	if len(m.jobs) > 40 {
-		m.jobs = m.jobs[:40]
-	}
+	m.trimLocked()
 	res := snapshot(j)
 	m.mu.Unlock()
 	m.queue <- j

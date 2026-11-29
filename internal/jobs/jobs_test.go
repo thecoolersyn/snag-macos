@@ -3,6 +3,7 @@ package jobs
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -49,8 +50,51 @@ func TestSubmitSnapshotsRaceFree(t *testing.T) {
 			if tj.cancel != nil {
 				t.Errorf("SubmitTask returned a live cancel function")
 			}
-			waitJobDone(t, m, tj.ID)
 		}()
 	}
 	wg.Wait()
+	deadline := time.Now().Add(5 * time.Second)
+	for m.Busy() && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	if m.Busy() {
+		t.Fatal("tasks were still running after all submissions returned")
+	}
+}
+
+func TestSubmitTaskBoundedConcurrency(t *testing.T) {
+	m := New(Deps{Tools: func() ffmpeg.Tools { return ffmpeg.Tools{} }})
+	var current, peak atomic.Int32
+	var wg sync.WaitGroup
+	for i := 0; i < 100; i++ {
+		wg.Add(1)
+		m.SubmitTask("test", "clip", "test", func(context.Context, func(float64)) (string, error) {
+			defer wg.Done()
+			n := current.Add(1)
+			for {
+				p := peak.Load()
+				if n <= p || peak.CompareAndSwap(p, n) {
+					break
+				}
+			}
+			time.Sleep(2 * time.Millisecond)
+			current.Add(-1)
+			return "", nil
+		})
+	}
+	wg.Wait()
+	if got := peak.Load(); got > 8 {
+		t.Fatalf("peak concurrent tasks = %d, want <= 8", got)
+	}
+}
+
+func TestTrimKeepsRunningJobs(t *testing.T) {
+	m := &Manager{}
+	for i := 0; i < 50; i++ {
+		m.jobs = append(m.jobs, &Job{Status: "running"})
+	}
+	m.trimLocked()
+	if len(m.jobs) != 50 {
+		t.Fatalf("trim kept %d running jobs, want all 50", len(m.jobs))
+	}
 }
