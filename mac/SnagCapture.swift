@@ -354,7 +354,11 @@ final class VTEncoder {
             outputHandler: { [weak self] status, flags, sample in
                 guard let self = self else { return }
                 self.queue.async {
-                    guard status == noErr, let sample = sample else { return }
+                    guard status == noErr else {
+                        self.writer.event(["type": "error", "message": "encode failed asynchronously: \(status)"])
+                        return
+                    }
+                    guard let sample = sample else { return }
                     self.output(sample, pts: pts, keyframe: isKeyframe(sample))
                 }
             })
