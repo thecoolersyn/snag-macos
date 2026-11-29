@@ -4,7 +4,7 @@ package platform
 
 /*
 #cgo CFLAGS: -mmacosx-version-min=13.0
-#cgo LDFLAGS: -framework CoreGraphics
+#cgo LDFLAGS: -mmacosx-version-min=13.0 -framework CoreGraphics
 #include <CoreGraphics/CGWindow.h>
 */
 import "C"
