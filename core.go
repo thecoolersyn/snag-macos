@@ -363,6 +363,7 @@ func (c *Core) start() {
 }
 
 func (c *Core) shutdown() {
+	c.lib.Close()
 	c.cancel()
 	c.rec.Stop()
 	time.Sleep(200 * time.Millisecond)

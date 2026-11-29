@@ -45,7 +45,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FE-02 | MEDIUM | PENDING | — | Backend call failures are silently unhandled across clip/library/player actions |
 | FE-03 | MEDIUM | PENDING | — | Failed GPU re-probe leaves the "Test again" button permanently stuck |
 | FFMPEG-06 | MEDIUM | PENDING | — | Replace-original moves the source to trash before copying the export; a failed move orphans the library entry |
-| LIB-04 | MEDIUM | PENDING | — | Debounced index is never flushed on shutdown; last 300 ms of changes are lost |
+| LIB-04 | MEDIUM | FIXED | ed94f2c | Add Library.Close to stop timers and persist synchronously; Core.shutdown calls it. Test: TestCloseFlushesPendingDebounce. |
 | LIB-05 | MEDIUM | PENDING | — | DeleteFolder clears clip assignments even when folders.json cannot be saved |
 | LIB-06 | MEDIUM | PENDING | — | Worker flags thumbnails/sprites as generated when ffmpeg exits 0 without producing a file |
 | MAC-07 | MEDIUM | PENDING | — | Mic path assumes a 48 kHz mono input; fallback feeds native-rate samples to a 48 kHz AAC encoder |

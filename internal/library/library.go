@@ -178,6 +178,21 @@ func (l *Library) persist() {
 	l.mu.Unlock()
 }
 
+// Close stops pending debounces and writes the index synchronously.
+func (l *Library) Close() {
+	l.mu.Lock()
+	if l.saveT != nil {
+		l.saveT.Stop()
+		l.saveT = nil
+	}
+	if l.retryT != nil {
+		l.retryT.Stop()
+		l.retryT = nil
+	}
+	l.mu.Unlock()
+	l.persist()
+}
+
 func (l *Library) sortedLocked() []Clip {
 	out := make([]Clip, 0, len(l.clips))
 	for _, c := range l.clips {

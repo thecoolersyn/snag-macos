@@ -88,6 +88,23 @@ func TestPersistWriteFailureRetries(t *testing.T) {
 	}
 }
 
+func TestCloseFlushesPendingDebounce(t *testing.T) {
+	dir := t.TempDir()
+	l := Open(dir, func() ffmpeg.Tools { return ffmpeg.Tools{} }, nil)
+	l.Add(NewClip{Path: filepath.Join(dir, "clip.mp4"), Game: "FLUSH"})
+
+	closer, ok := any(l).(interface{ Close() })
+	if !ok {
+		t.Fatal("Library.Close is missing: the debounced index cannot be flushed on shutdown")
+	}
+	closer.Close()
+
+	data, err := os.ReadFile(filepath.Join(dir, "library.json"))
+	if err != nil || !strings.Contains(string(data), "FLUSH") {
+		t.Fatalf("index after Close = %q, %v; want the pending clip persisted", data, err)
+	}
+}
+
 func TestOpenSkipsInvalidEntries(t *testing.T) {
 	dir := t.TempDir()
 	data := `[null, {"id":"","path":"/tmp/empty.mp4"}, {"id":"good","path":"/tmp/good.mp4","title":"KEEP"}]`
