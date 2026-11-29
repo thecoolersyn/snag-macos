@@ -36,9 +36,18 @@ func DiskFree(path string) (uint64, uint64, error) {
 }
 
 // ProcessUsage returns CPU time in 100 ns ticks and resident bytes, matching
-// the Windows implementation so the shared recorder math is unchanged. ps is
-// called once a second from the status ticker, so the fork is negligible.
+// the Windows implementation so the shared recorder math is unchanged.
+// The status ticker asks about this process once a second; getrusage avoids a
+// fork on every tick. Other PIDs still use ps for API parity with Windows.
 func ProcessUsage(pid int) (uint64, uint64, error) {
+	if pid == os.Getpid() {
+		var ru syscall.Rusage
+		if err := syscall.Getrusage(syscall.RUSAGE_SELF, &ru); err != nil {
+			return 0, 0, err
+		}
+		cpu := uint64(ru.Utime.Sec+ru.Stime.Sec)*1e7 + uint64(ru.Utime.Usec+ru.Stime.Usec)*10
+		return cpu, uint64(ru.Maxrss), nil
+	}
 	out, err := exec.Command("ps", "-p", strconv.Itoa(pid), "-o", "time=,rss=").Output()
 	if err != nil {
 		return 0, 0, err
