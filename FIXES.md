@@ -74,7 +74,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | WIN-05 | MEDIUM | FIXED-UNVERIFIED | 4479ac9 | Display affinity success tracked and exposed to UI. Human: on Windows, force SetWindowDisplayAffinity to fail and confirm the UI stops claiming exclusion. |
 | WIN-09 | MEDIUM | FIXED-UNVERIFIED | 8095f9c | RunAfterExit uses a temporary batch file to preserve quoting. Windows test compiles here; human: run an uninstall/relaunch with spaces in Program Files and confirm the cleanup command executes. |
 | WIN-10 | MEDIUM | FIXED-UNVERIFIED | a9ad596 | Uninstall removes Snag.exe.old/.new and ignores them when deciding whether to delete app dir. Windows test compiles here; human: self-update then uninstall on Windows and confirm no Snag files remain. |
-| EDGE-11 | MEDIUM | PENDING | — | Disk-backed ring buffer writes segments while holding the recorder mutex, stalling capture on slow/removable media |
+| EDGE-11 | MEDIUM | FIXED | 0544d23 | Disk segment writes queued off mutex; Feed/Snapshot/FlushDisk synchronize. Tests: ring + disk suite under -race. |
 | EDGE-04 | MEDIUM | PENDING | — | macOS onboarding always shows the optional-microphone card because the frontend checks `"authorized"` but the backend returns `"granted"` |
 | EDGE-05 | MEDIUM | PENDING | — | macOS first run dead-ends at "Get FFmpeg" when the bundled binary is missing |
 | EDGE-06 | MEDIUM | PENDING | — | macOS encoder UI offers invalid Windows/CPU encoders when VideoToolbox probe has not succeeded (typical first run) |

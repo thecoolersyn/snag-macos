@@ -28,6 +28,7 @@ func TestRAMBufferDoesNotWriteFiles(t *testing.T) {
 	// Disk mode writes segments.
 	r.SetDisk(dir)
 	addSegment(r, 2*clock)
+	r.FlushDisk()
 	if n := countSegments(dir); n == 0 {
 		t.Fatal("disk mode did not write a segment")
 	}

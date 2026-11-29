@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sync"
@@ -25,6 +26,11 @@ type segment struct {
 	pts    int64
 	wall   time.Time
 	pinned int
+}
+
+type diskWrite struct {
+	name string
+	data []byte
 }
 
 type Ring struct {
@@ -48,6 +54,8 @@ type Ring struct {
 	disk     string
 	seq      int
 	orphans  []*segment
+	diskQ    chan diskWrite
+	diskWG   sync.WaitGroup
 }
 
 func (r *Ring) SetDisk(dir string) {
@@ -75,7 +83,22 @@ func (r *Ring) drop(s *segment) {
 }
 
 func NewRing(maxDur time.Duration) *Ring {
-	return &Ring{maxDur: maxDur, pmtPID: -1, vidPID: -1, lastPTS: -1, firstPTS: -1}
+	r := &Ring{maxDur: maxDur, pmtPID: -1, vidPID: -1, lastPTS: -1, firstPTS: -1,
+		diskQ: make(chan diskWrite, 256)}
+	go r.diskWriter()
+	return r
+}
+
+// FlushDisk waits for queued segment writes. Feed and Snapshot already do this.
+func (r *Ring) FlushDisk() { r.diskWG.Wait() }
+
+func (r *Ring) diskWriter() {
+	for w := range r.diskQ {
+		if err := os.WriteFile(w.name, w.data, 0o644); err != nil {
+			slog.Warn("buffer segment write failed", "path", w.name, "error", err)
+		}
+		r.diskWG.Done()
+	}
 }
 
 func (r *Ring) SetMaxDuration(d time.Duration) {
@@ -131,6 +154,9 @@ func (r *Ring) Feed(rd io.Reader) error {
 	for {
 		b, err := br.ReadByte()
 		if err != nil {
+			// Writes happen off the recorder mutex, but callers expect segment
+			// files to exist once Feed returns.
+			r.diskWG.Wait()
 			return err
 		}
 		if b != 0x47 {
@@ -229,8 +255,17 @@ func (r *Ring) startSegment(pts int64) {
 		if r.disk != "" {
 			r.seq++
 			name := filepath.Join(r.disk, fmt.Sprintf("seg-%08d.ts", r.seq))
-			if err := os.WriteFile(name, done.data, 0o644); err == nil {
+			// Disk I/O must not happen while r.mu is held: a slow or removable
+			// volume would stall the capture feed. Queue the write instead.
+			r.diskWG.Add(1)
+			select {
+			case r.diskQ <- diskWrite{name: name, data: done.data}:
 				done.file, done.data = name, nil
+			default:
+				r.diskWG.Done()
+				if err := os.WriteFile(name, done.data, 0o644); err == nil {
+					done.file, done.data = name, nil
+				}
 			}
 		}
 		r.segs = append(r.segs, done)
@@ -396,6 +431,9 @@ func (r *Ring) Snapshot(w io.Writer, seconds float64, since int64) (SnapInfo, er
 		}
 	}
 	r.mu.Unlock()
+	// A snapshot can follow immediately after Feed; wait for queued segment
+	// writes so the files referenced above are actually on disk.
+	r.diskWG.Wait()
 
 	var werr error
 	for _, c := range chunks {
