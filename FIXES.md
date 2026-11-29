@@ -76,7 +76,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | WIN-10 | MEDIUM | FIXED-UNVERIFIED | a9ad596 | Uninstall removes Snag.exe.old/.new and ignores them when deciding whether to delete app dir. Windows test compiles here; human: self-update then uninstall on Windows and confirm no Snag files remain. |
 | EDGE-11 | MEDIUM | FIXED | 0544d23 | Disk segment writes queued off mutex; Feed/Snapshot/FlushDisk synchronize. Tests: ring + disk suite under -race. |
 | EDGE-04 | MEDIUM | FIXED-UNVERIFIED | a2618df | Onboarding checks microphone === granted; mock updated. Human: on macOS with mic permission granted, confirm the optional mic card is hidden. |
-| EDGE-05 | MEDIUM | PENDING | — | macOS first run dead-ends at "Get FFmpeg" when the bundled binary is missing |
+| EDGE-05 | MEDIUM | FIXED-UNVERIFIED | c904c92 | Onboarding offers Skip when FFmpeg is not ready on macOS. Human: launch a build without bundled FFmpeg and confirm onboarding can be completed. |
 | EDGE-06 | MEDIUM | PENDING | — | macOS encoder UI offers invalid Windows/CPU encoders when VideoToolbox probe has not succeeded (typical first run) |
 | EDGE-14 | MEDIUM | PENDING | — | Hotkey conflicts with a game/other app are invisible at startup because Wails defers OS binding until after `app.Run` |
 | FE-04 | MEDIUM | PENDING | — | Viewer's global Space shortcut prevents keyboard activation of focused buttons |

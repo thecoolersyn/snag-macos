@@ -289,6 +289,10 @@ export function Onboarding() {
             <Button variant="ghost" onClick={() => setStep(step - 1)}>
               Back
             </Button>
+          ) : isMac() && !ready ? (
+            <Button variant="ghost" onClick={() => void finish(false)}>
+              Skip for now
+            </Button>
           ) : (
             <span />
           )}
