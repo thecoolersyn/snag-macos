@@ -1,6 +1,10 @@
 package ffmpeg
 
-import "testing"
+import (
+	"context"
+	"net/http"
+	"testing"
+)
 
 func TestPickAssetBelow(t *testing.T) {
 	assets := []asset{
@@ -24,5 +28,11 @@ func TestPickAssetBelow(t *testing.T) {
 	}
 	if v := StableVersion("N-121913-gabc"); v != 0 {
 		t.Errorf("master StableVersion = %d", v)
+	}
+}
+
+func TestFetchChecksumBadURL(t *testing.T) {
+	if _, err := fetchChecksum(context.Background(), &http.Client{}, "://bad", "ffmpeg.exe"); err == nil {
+		t.Fatal("fetchChecksum with an invalid URL returned no error")
 	}
 }

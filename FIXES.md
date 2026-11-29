@@ -101,7 +101,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FFMPEG-03 | LOW | PENDING | — | Merge output name is not sanitized — path traversal / nested path written outside Exports |
 | FFMPEG-05 | LOW | PENDING | — | FFmpeg extraction leaves `.part` temp files behind on disk-full / copy error |
 | FFMPEG-07 | LOW | PENDING | — | Shrink result that is not ≥10% smaller is discarded but the clip is still marked "shrunk" |
-| NET-02 | LOW | PENDING | — | Ignored `http.NewRequestWithContext` error leads to nil-pointer panic in update and FFmpeg download paths |
+| NET-02 | LOW | FIXED | 24a3a95 | Check NewRequestWithContext errors at all 8 call sites (updaters, fetchSum, ffmpeg download). Tests: TestFetchSumBadURL, TestFetchChecksumBadURL. |
 | CONC-08 | LOW | PENDING | — | macOS capture calls `cmd.Wait()` before all stdout reads are complete |
 | EDGE-15 | LOW | PENDING | — | A second instance performs full initialization (and deletes update backups) before the single-instance check |
 | FFMPEG-04 | LOW | PENDING | — | Motion-blur preview files are never deleted — unbounded disk leak in dataDir/tmp |

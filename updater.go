@@ -175,7 +175,10 @@ func (c *Core) checkUpdate(manual bool) error {
 }
 
 func fetchSum(ctx context.Context, client *http.Client, url, name string) string {
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return ""
+	}
 	req.Header.Set("User-Agent", "snag/"+appVersion)
 	resp, err := client.Do(req)
 	if err != nil {

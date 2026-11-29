@@ -96,7 +96,10 @@ func pickAsset(assets []asset, below int) (asset, *asset, error) {
 
 func Download(ctx context.Context, installDir string, below int, onProgress func(done, total int64)) (Tools, error) {
 	client := &http.Client{}
-	req, _ := http.NewRequestWithContext(ctx, "GET", releaseAPI, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", releaseAPI, nil)
+	if err != nil {
+		return Tools{}, err
+	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "snag")
 	resp, err := client.Do(req)
@@ -131,7 +134,10 @@ func Download(ctx context.Context, installDir string, below int, onProgress func
 	zipPath := filepath.Join(installDir, a.Name+".part")
 	defer os.Remove(zipPath)
 
-	req, _ = http.NewRequestWithContext(ctx, "GET", a.URL, nil)
+	req, err = http.NewRequestWithContext(ctx, "GET", a.URL, nil)
+	if err != nil {
+		return Tools{}, err
+	}
 	req.Header.Set("User-Agent", "snag")
 	resp, err = client.Do(req)
 	if err != nil {
@@ -167,7 +173,10 @@ func Download(ctx context.Context, installDir string, below int, onProgress func
 }
 
 func fetchChecksum(ctx context.Context, c *http.Client, url, name string) (string, error) {
-	req, _ := http.NewRequestWithContext(ctx, "GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
+	if err != nil {
+		return "", err
+	}
 	req.Header.Set("User-Agent", "snag")
 	resp, err := c.Do(req)
 	if err != nil {

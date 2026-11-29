@@ -39,7 +39,10 @@ func (c *Core) fetchAndApply() (string, error) {
 	ctx, cancel := context.WithTimeout(c.ctx, 10*time.Minute)
 	defer cancel()
 	client := &http.Client{Timeout: 5 * time.Minute}
-	req, _ := http.NewRequestWithContext(ctx, "GET", "https://api.github.com/repos/"+updateRepo+"/releases/latest", nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", "https://api.github.com/repos/"+updateRepo+"/releases/latest", nil)
+	if err != nil {
+		return "", err
+	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "snag/"+appVersion+" (macOS)")
 	resp, err := client.Do(req)
@@ -89,7 +92,10 @@ func (c *Core) fetchAndApply() (string, error) {
 		return rel.Tag, err
 	}
 	dmg := filepath.Join(tmpDir, "Snag-update.dmg")
-	req, _ = http.NewRequestWithContext(ctx, "GET", asset.URL, nil)
+	req, err = http.NewRequestWithContext(ctx, "GET", asset.URL, nil)
+	if err != nil {
+		return rel.Tag, err
+	}
 	req.Header.Set("User-Agent", "snag/"+appVersion+" (macOS)")
 	resp, err = client.Do(req)
 	if err != nil {
