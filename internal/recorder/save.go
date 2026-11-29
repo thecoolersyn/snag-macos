@@ -101,8 +101,7 @@ func SaveClip(p SaveParams) (SaveResult, lastSave, error) {
 	}
 	out := uniquePath(base + ".mp4")
 	args := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-i", tmp, "-map", "0:v"}
-	silentMic := cfg.DropSilentMic && p.MicActive > 0 &&
-		time.Since(time.Unix(0, p.MicActive)) > time.Duration(info.Seconds+1)*time.Second
+	silentMic := dropSilentMic(cfg.DropSilentMic, p.MicActive, info.Seconds)
 	kept := []string{}
 	for i, t := range p.Tracks {
 		if t == "Mic" && silentMic {
@@ -132,6 +131,18 @@ func SaveClip(p SaveParams) (SaveResult, lastSave, error) {
 	}
 	next := lastSave{path: out, startPTS: info.StartPTS, at: now, session: p.Session}
 	return res, next, nil
+}
+
+// dropSilentMic also drops a mic that has never produced a loud sample (0),
+// not just one that went quiet recently.
+func dropSilentMic(enabled bool, micActive int64, seconds float64) bool {
+	if !enabled {
+		return false
+	}
+	if micActive <= 0 {
+		return true
+	}
+	return time.Since(time.Unix(0, micActive)) > time.Duration(seconds+1)*time.Second
 }
 
 func uniquePath(p string) string {

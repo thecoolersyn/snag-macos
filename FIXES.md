@@ -51,7 +51,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | MAC-07 | MEDIUM | FIXED-UNVERIFIED | a2ee358 | Mic frames are resampled to 48 kHz mono or dropped with an error. Human: use a microphone whose native rate is not 48 kHz, capture with mic on, and verify the track is in tune and in sync. |
 | NET-01 | MEDIUM | FIXED | 25e6c3f | Semver-aware newerVersion: strip build metadata, compare pre-release identifiers. Test: TestNewerVersionSemver. |
 | REC-02 | MEDIUM | FIXED | 0311408 | Increment audioN before the header branch; PSI every 30 audio frames. Test: TestAudioPSICadence. |
-| REC-04 | MEDIUM | PENDING | — | DropSilentMic never drops a mic that has never been loud |
+| REC-04 | MEDIUM | FIXED | 2d3e777 | DropSilentMic handles never-loud mic (timestamp 0). Test: TestDropSilentMic. |
 | REC-05 | MEDIUM | PENDING | — | macOS silence padding emits ~43 ms of audio per second and shares one activity flag between game audio and mic |
 | WIN-02 | MEDIUM | PENDING | — | Stale saved monitor index passed to ddagrab after MonitorAt() fallback |
 | WIN-07 | MEDIUM | PENDING | — | Fullscreen detection treats any monitor-covering window as a game |
