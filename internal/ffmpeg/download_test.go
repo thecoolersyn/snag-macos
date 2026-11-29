@@ -2,9 +2,14 @@ package ffmpeg
 
 import (
 	"context"
+	"io"
 	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 )
+
+var srvURL string
 
 func TestPickAssetBelow(t *testing.T) {
 	assets := []asset{
@@ -34,5 +39,34 @@ func TestPickAssetBelow(t *testing.T) {
 func TestFetchChecksumBadURL(t *testing.T) {
 	if _, err := fetchChecksum(context.Background(), &http.Client{}, "://bad", "ffmpeg.exe"); err == nil {
 		t.Fatal("fetchChecksum with an invalid URL returned no error")
+	}
+}
+
+func TestDownloadRequiresChecksum(t *testing.T) {
+	original := releaseAPI
+	defer func() { releaseAPI = original }()
+
+	for _, tc := range []struct {
+		name   string
+		assets string
+	}{
+		{"no checksum asset", `[{"name":"ffmpeg-n9.0-latest-win64-gpl-9.0.zip","browser_download_url":"http://127.0.0.1/unused","size":10}]`},
+		{"checksum not listed", `[{"name":"ffmpeg-n9.0-latest-win64-gpl-9.0.zip","browser_download_url":"http://127.0.0.1/unused","size":10},{"name":"checksums.sha256","browser_download_url":"SUMS","size":10}]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/sums" {
+					io.WriteString(w, "deadbeef  other.zip\n")
+					return
+				}
+				io.WriteString(w, `{"assets":`+strings.ReplaceAll(tc.assets, `"SUMS"`, `"`+srvURL+`/sums"`)+`}`)
+			}))
+			defer srv.Close()
+			srvURL = srv.URL // assigned before any request is served
+			releaseAPI = srv.URL + "/release"
+			if _, err := Download(context.Background(), t.TempDir(), 0, nil); err == nil {
+				t.Fatal("Download succeeded without a usable checksum")
+			}
+		})
 	}
 }

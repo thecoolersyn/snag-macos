@@ -22,7 +22,7 @@ import (
 	"snag/internal/progress"
 )
 
-const releaseAPI = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest"
+var releaseAPI = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest"
 
 var stableAsset = regexp.MustCompile(`^ffmpeg-n(\d+)\.(\d+)-latest-win64-gpl-\d+\.\d+\.zip$`)
 
@@ -122,9 +122,18 @@ func Download(ctx context.Context, installDir string, below int, onProgress func
 		return Tools{}, err
 	}
 
-	want := ""
-	if sums != nil {
-		want, _ = fetchChecksum(ctx, client, sums.URL, a.Name)
+	if sums == nil {
+		return Tools{}, errors.New("the release has no checksum, not installing it")
+	}
+	want, err := fetchChecksum(ctx, client, sums.URL, a.Name)
+	if err != nil {
+		return Tools{}, fmt.Errorf("ffmpeg checksum: %w", err)
+	}
+	if len(want) != sha256.Size*2 {
+		return Tools{}, errors.New("ffmpeg checksum is not a sha256 digest")
+	}
+	if _, err := hex.DecodeString(want); err != nil {
+		return Tools{}, fmt.Errorf("ffmpeg checksum: %w", err)
 	}
 
 	// keep the zip off C:, it's often nearly full
@@ -162,7 +171,7 @@ func Download(ctx context.Context, installDir string, below int, onProgress func
 	if err != nil {
 		return Tools{}, err
 	}
-	if want != "" && !strings.EqualFold(want, hex.EncodeToString(h.Sum(nil))) {
+	if !strings.EqualFold(want, hex.EncodeToString(h.Sum(nil))) {
 		return Tools{}, errors.New("checksum mismatch, download was corrupted")
 	}
 
