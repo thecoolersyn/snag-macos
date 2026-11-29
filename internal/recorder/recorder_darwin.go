@@ -548,7 +548,7 @@ wait:
 	defer watch.Stop()
 	displayWatch := time.NewTicker(5 * time.Second)
 	defer displayWatch.Stop()
-	lastW, lastH := m.Width, m.Height
+	lastW, lastH, lastLabel := m.Width, m.Height, m.Label
 	for {
 		select {
 		case <-ctx.Done():
@@ -567,11 +567,11 @@ wait:
 			// Displays can be replugged or change resolution while a game is
 			// running. Restart instead of leaving a stale buffer/stream.
 			now := winapi.MonitorAt(s.Monitor)
-			if now.Width != lastW || now.Height != lastH {
+			if displayChanged(winapi.Monitor{Width: lastW, Height: lastH, Label: lastLabel}, now) {
 				cmd.Process.Kill()
 				<-exited
-				return fmt.Errorf("display changed from %dx%d to %dx%d",
-					lastW, lastH, now.Width, now.Height)
+				return fmt.Errorf("display %q (%dx%d) changed to %q (%dx%d)",
+					lastLabel, lastW, lastH, now.Label, now.Width, now.Height)
 			}
 		case <-watch.C:
 			if age := r.ring.VideoAge(); age > 8*time.Second {
@@ -581,6 +581,13 @@ wait:
 			}
 		}
 	}
+}
+
+// displayChanged detects both resolution changes and a different physical
+// display taking over the same index after an unplug/replug.
+func displayChanged(before, after winapi.Monitor) bool {
+	return before.Label != "" && after.Label != "" && before.Label != after.Label ||
+		before.Width != after.Width || before.Height != after.Height
 }
 
 // stopHelper kills a still-running helper and waits for both the process and
