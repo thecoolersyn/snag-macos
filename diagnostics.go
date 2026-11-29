@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 
@@ -17,9 +18,26 @@ func redactPath(path string) string {
 		return ""
 	}
 	if home, err := os.UserHomeDir(); err == nil && strings.HasPrefix(path, home+string(os.PathSeparator)) {
-		return "~/" + strings.TrimPrefix(path, home+string(os.PathSeparator))
+		return "~/" + filepath.ToSlash(strings.TrimPrefix(path, home+string(os.PathSeparator)))
 	}
 	return filepath.Base(path)
+}
+
+var (
+	// Log lines are free-form slog text, so scrub the common ways an absolute
+	// path or a credential can be embedded in them.
+	windowsAbsPath = regexp.MustCompile(`[A-Za-z]:\\{1}[^\s"'\r\n]+`)
+	unixHomePath   = regexp.MustCompile(`/(?:Users|home)/[^\s"'\r\n]+`)
+	secretKV       = regexp.MustCompile(`(?i)\b(api[_-]?key|token|secret|password|authorization|userhash)\s*[=:]\s*\S+`)
+)
+
+func redactLogLine(line string) string {
+	if home, err := os.UserHomeDir(); err == nil && home != "" {
+		line = strings.ReplaceAll(line, home, "~")
+	}
+	line = windowsAbsPath.ReplaceAllString(line, "<path>")
+	line = unixHomePath.ReplaceAllString(line, "<path>")
+	return secretKV.ReplaceAllString(line, "$1=<redacted>")
 }
 
 // never include keys here, this gets pasted into public issues
@@ -87,7 +105,7 @@ func (c *Core) diagnostics() string {
 	}
 	b.WriteString("\nrecent log\n")
 	for _, l := range logTail.tail(40) {
-		b.WriteString("  " + l + "\n")
+		b.WriteString("  " + redactLogLine(l) + "\n")
 	}
 	return b.String()
 }

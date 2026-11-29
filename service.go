@@ -234,8 +234,57 @@ func (s *SnagService) CopyClip(id string) error {
 	return platform.Current().Clipboard().CopyFiles(c.Path)
 }
 
+// pathWithinRoots accepts a path only when it lives under one of Snag's own
+// folders. Paths arrive from the webview, so an unrestricted OpenPath/CopyPath
+// would let a compromised renderer inspect or launch arbitrary files.
+func pathWithinRoots(path string, roots []string) bool {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return false
+	}
+	for _, root := range roots {
+		if strings.TrimSpace(root) == "" {
+			continue
+		}
+		ra, err := filepath.Abs(root)
+		if err != nil {
+			continue
+		}
+		rel, err := filepath.Rel(ra, abs)
+		if err != nil || filepath.IsAbs(rel) || rel == ".." ||
+			strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+			continue
+		}
+		return true
+	}
+	return false
+}
+
+func (s *SnagService) checkedPath(path string) (string, error) {
+	cfg := s.c.store.Get()
+	roots := []string{
+		cfg.ClipsDir,
+		cfg.ExportsPath(),
+		cfg.VoiceDir,
+		cfg.FFmpegInstallDir(s.c.dataDir),
+		s.c.dataDir,
+	}
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return "", err
+	}
+	if !pathWithinRoots(abs, roots) {
+		return "", errors.New("path is outside Snag's folders")
+	}
+	return abs, nil
+}
+
 func (s *SnagService) CopyPath(path string) error {
-	return platform.Current().Clipboard().CopyFiles(path)
+	checked, err := s.checkedPath(path)
+	if err != nil {
+		return err
+	}
+	return platform.Current().Clipboard().CopyFiles(checked)
 }
 
 func (s *SnagService) PreviewFileName(cfg config.Settings) string {
@@ -275,7 +324,13 @@ func (s *SnagService) RevealClip(id string) error {
 	return s.c.app.Env.OpenFileManager(c.Path, true)
 }
 
-func (s *SnagService) RevealPath(path string) error { return s.c.app.Env.OpenFileManager(path, true) }
+func (s *SnagService) RevealPath(path string) error {
+	checked, err := s.checkedPath(path)
+	if err != nil {
+		return err
+	}
+	return s.c.app.Env.OpenFileManager(checked, true)
+}
 
 func (s *SnagService) OpenClipsFolder() error {
 	dir := s.c.store.Get().ClipsDir
@@ -283,7 +338,13 @@ func (s *SnagService) OpenClipsFolder() error {
 	return s.c.app.Env.OpenFileManager(dir, false)
 }
 
-func (s *SnagService) OpenPath(path string) error { return s.c.app.Env.OpenFileManager(path, false) }
+func (s *SnagService) OpenPath(path string) error {
+	checked, err := s.checkedPath(path)
+	if err != nil {
+		return err
+	}
+	return s.c.app.Env.OpenFileManager(checked, false)
+}
 
 func (s *SnagService) Export(o jobs.ExportOptions) (jobs.Job, error) {
 	c, ok := s.c.lib.Get(o.ClipID)

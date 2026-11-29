@@ -134,12 +134,16 @@ func cstr(s string) *byte {
 	return b
 }
 
+// Native keyword strings are short. Bound the scan so a library that returns
+// an unterminated buffer cannot make us read past its allocation (WIN-028).
+const maxKWSKeywordBytes = 256
+
 func gostr(p *byte) string {
 	if p == nil {
 		return ""
 	}
 	n := 0
-	for *(*byte)(unsafe.Add(unsafe.Pointer(p), n)) != 0 {
+	for n < maxKWSKeywordBytes && *(*byte)(unsafe.Add(unsafe.Pointer(p), n)) != 0 {
 		n++
 	}
 	return string(unsafe.Slice(p, n))

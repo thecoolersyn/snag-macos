@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
 	"runtime"
+	"strconv"
 	"syscall"
 	"time"
 	"unsafe"
@@ -372,6 +374,32 @@ func describe(p unsafe.Pointer) (Format, error) {
 	return f, nil
 }
 
+// The polling period is deliberately tunable: a battery-powered machine with
+// three concurrent capture sources can trade a little latency for fewer
+// wakeups by setting SNAG_WASAPI_POLL_MS (clamped to 10-500 ms).
+const (
+	defaultPollInterval = 50 * time.Millisecond
+	minPollInterval     = 10 * time.Millisecond
+	maxPollInterval     = 500 * time.Millisecond
+)
+
+func capturePollInterval() time.Duration {
+	if raw := os.Getenv("SNAG_WASAPI_POLL_MS"); raw != "" {
+		if ms, err := strconv.Atoi(raw); err == nil {
+			d := time.Duration(ms) * time.Millisecond
+			switch {
+			case d < minPollInterval:
+				return minPollInterval
+			case d > maxPollInterval:
+				return maxPollInterval
+			default:
+				return d
+			}
+		}
+	}
+	return defaultPollInterval
+}
+
 // loopback goes quiet during silence, pad to stay on the clock
 func (c *Capture) pump(ctx context.Context, capt com, out func([]byte)) {
 	rate := float64(c.Format.SampleRate)
@@ -379,9 +407,9 @@ func (c *Capture) pump(ctx context.Context, capt com, out func([]byte)) {
 	start := time.Now()
 	var written int64
 	silence := make([]byte, ba*int(rate/10))
-	// The device buffer is 200 ms; polling at 50 ms keeps latency bounded while
+	// The device buffer is 200 ms; the tuned default keeps latency bounded while
 	// cutting idle wakeups from 100/s to 20/s per audio source.
-	tick := time.NewTicker(50 * time.Millisecond)
+	tick := time.NewTicker(capturePollInterval())
 	defer tick.Stop()
 
 	for {

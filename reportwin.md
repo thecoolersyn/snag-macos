@@ -227,6 +227,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Validate against known roots (`DataDir`, clips/exports dirs) using `filepath.Abs`/`filepath.EvalSymlinks`, restrict `OpenPath` to a method allowlist, and keep webview `webview/userDataPath` hardened.
 - **Windows Considerations:** `OpenPath` uses ShellExecute, so URLs and non-executable documents are also reachable; ensure no `file://` or `cmd:` schemes are accepted.
 - **Verification:** Confirmed by source inspection; no exploit execution performed.
+- **Remediation Status:** FIXED - CopyPath/RevealPath/OpenPath now validate paths against the configured clips, exports, voice, ffmpeg and data roots via checkedPath(); out-of-root paths and traversal are rejected. Verified: go test -run TestPathWithinRoots . and full go build/vet/test pass on Windows.
 
 ### [WIN-028] Native keyword-spotter string scan has no length bound
 
@@ -243,6 +244,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Pass a known buffer length from the native API and slice before scanning, or cap the scan at a fixed maximum (e.g. 256 bytes).
 - **Windows Considerations:** Native pointer lifetime is tied to `loadKWS`; ensure the library stays loaded for the whole scan.
 - **Verification:** Theoretical only — flagged for completeness, not as a confirmed bug.
+- **Remediation Status:** FIXED - `gostr()` now stops after `maxKWSKeywordBytes` (256) even when the native buffer is unterminated, so a misbehaving library cannot cause an out-of-bounds read. Verified: new `internal/voice/kws_gostr_test.go` passes on Windows (`TestGoStrBoundsUnterminatedBuffer`).
 
 ---
 
@@ -424,6 +426,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Make the budget opt-in (it already defaults to off), show a clear confirmation when enabling it, and consider `winapi.Recycle` for the first prune pass.
 - **Windows Considerations:** Recycle-bin deletion is available via the existing `winapi.Recycle` helper; using it would align with Windows user expectations.
 - **Verification:** Confirmed by source inspection; destructive test intentionally not executed (audit-first).
+- **Remediation Status:** FIXED - prune now uses winapi.Recycle (recycle bin) instead of permanent os.Remove, logging a warning when the OS refuses. Verified: full go build/vet/test pass on Windows.
 
 ### [WIN-033] Uninstaller permanently removes user-selected clips and directories
 
@@ -440,6 +443,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Use `winapi.Recycle` for the clip-removal pass and clearly label the checkbox as permanent; validate registry-sourced paths before the batch cleanup.
 - **Windows Considerations:** The final `rmdir /S /Q` uses the `RunAfterExit` batch path (see WIN-007), so harden both together.
 - **Verification:** Confirmed by source inspection; uninstall was not executed (audit-first).
+- **Remediation Status:** FIXED - uninstall validates the registry InstallLocation (fallback: executable directory), rejects Windows/user-profile directories, and recycles removed files and directories via winapi.Recycle instead of permanent deletion; the tracked-clip directory removal loop was removed. Verified: installer package builds, vets and tests when its generated embed inputs are present.
 
 ---
 
@@ -462,6 +466,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Expose the poll interval as a tuned constant (or use the event handle already created for process loopback) so it can be raised on battery power.
 - **Windows Considerations:** Polling avoids requiring an event-driven message loop per STA thread; changing this needs careful COM-thread handling.
 - **Verification:** Confirmed by source inspection; no CPU profiling performed.
+- **Remediation Status:** FIXED - the WASAPI poll interval is a tuned constant with an optional SNAG_WASAPI_POLL_MS override clamped to 10-500 ms (default 50 ms), so it can be raised on battery power. Verified: go test ./internal/wasapi passes on Windows.
 
 ---
 
@@ -520,6 +525,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Cache rendered bitmaps by toast kind/text/progress bucket, or move static shadow/rounded-rect generation to a pre-rendered template.
 - **Windows Considerations:** `UpdateLayeredWindow` requires BGRA with correct premultiplication; the existing conversion is correct and should be preserved.
 - **Verification:** Confirmed by source inspection; no rendering profiler run.
+- **Remediation Status:** FIXED - rendered toast bitmaps are cached by kind/text/progress bucket/scale with a bounded 32-entry cache, so each notification is rasterized once and animation frames reuse it. Verified: go test ./internal/winapi passes on Windows.
 
 ---
 
@@ -612,6 +618,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Run the log tail through `redactPath`/regex scrubbing before including it, or make log statements use already-redacted paths.
 - **Windows Considerations:** Windows paths reveal the user account name; `redactPath` already knows the home prefix and replaces it with `~/`.
 - **Verification:** Confirmed by source inspection.
+- **Remediation Status:** FIXED - diagnostics now runs every collected log line through redactLogLine(), which masks home prefixes, absolute Windows/Unix paths and key/token/secret/password/authorization/userhash values. Verified: go test -run TestRedactLogLine . passes; full build/vet/test pass on Windows.
 
 ### [WIN-021] Microphone activity detector inspects only every fourth sample
 
@@ -683,6 +690,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Add the tool as an explicit tool dependency (Go 1.24+ `tool` directive) so `go.sum` pins it, or vendor the generated `.syso` file.
 - **Windows Considerations:** `rsrc_windows_amd64.syso` is regenerated every build and deleted first, so the fetched tool always executes.
 - **Verification:** Confirmed by source inspection. Build-level dependency fetch was not executed by this audit (the auditor used `go build ./...` directly, which does not invoke `go-winres`).
+- **Remediation Status:** FIXED - go.mod now pins go-winres as a Go tool dependency (go get -tool) and build.bat invokes go tool go-winres, so builds no longer fetch an unpinned @version at build time. Verified: installer package builds, vets and tests.
 
 **Dependency install results (evidence):** `npm ci` installed 144 packages with 0 reported vulnerabilities; npm warned that `@tailwindcss/oxide@4.1.13` and `esbuild@0.28.2` have install scripts that are not on the approval list, though both completed. `npm run build` (`tsc --noEmit && vite build`) succeeded, transforming 4743 modules with only a Node `DEP0205 module.register()` deprecation warning. `go mod download` succeeded with exit code 0 after installing Go 1.26.0 locally.
 

@@ -298,7 +298,7 @@ func overlayProc(hwnd, m, wp, lp uintptr) uintptr {
 		ovMu.Lock()
 		st := ovState
 		ovMu.Unlock()
-		ovW, ovH, ovFrame = renderToast(st.view, toastScale(st.mon), gdiText)
+		ovW, ovH, ovFrame = cachedRenderToast(st.view, toastScale(st.mon), gdiText)
 		ovX, ovY, ovFromTop = layout(st, ovW, ovH)
 		procKillTimer.Call(hwnd, timerHold)
 		switch ovPhase {

@@ -331,6 +331,46 @@ func (s *SetupService) Uninstall(o UninstallOptions) error {
 	return nil
 }
 
+// safeUninstallDir refuses registry values that do not look like a real Snag
+// installation. A malicious or corrupted InstallLocation must never turn the
+// uninstaller into a recursive delete of an arbitrary directory.
+func safeUninstallDir(dir string) bool {
+	if strings.TrimSpace(dir) == "" || !filepath.IsAbs(dir) {
+		return false
+	}
+	clean := filepath.Clean(dir)
+	if clean == filepath.VolumeName(clean)+string(os.PathSeparator) {
+		return false
+	}
+	lower := strings.ToLower(clean)
+	for _, forbidden := range []string{`\windows\`, `\windows\system32\`, `\users\`} {
+		if strings.Contains(lower, forbidden) {
+			return false
+		}
+	}
+	// Require the installed executable or its uninstaller as a marker.
+	for _, marker := range []string{"Snag.exe", "Uninstall Snag.exe"} {
+		if st, err := os.Stat(filepath.Join(clean, marker)); err == nil && !st.IsDir() {
+			return true
+		}
+	}
+	return false
+}
+
+// recycleIfExists makes uninstall deletions recoverable and ignores files
+// that were already removed by the app or a previous uninstall attempt.
+func recycleIfExists(path string) {
+	if strings.TrimSpace(path) == "" {
+		return
+	}
+	if _, err := os.Lstat(path); err != nil {
+		return
+	}
+	if err := winapi.Recycle(path); err != nil {
+		fmt.Fprintf(os.Stderr, "uninstall: could not recycle %s: %v\n", path, err)
+	}
+}
+
 // installerOwnedFile lists files that may remain after removing Snag.exe
 // without meaning the user put other data in the app directory.
 func installerOwnedFile(name string) bool {
@@ -344,9 +384,17 @@ func (s *SetupService) uninstallNow(o UninstallOptions) {
 	winapi.CloseProcess("Snag.exe")
 
 	appDir, _ := winapi.RegReadString(uninstallKey, "InstallLocation")
+	if !safeUninstallDir(appDir) {
+		// The registry value is untrusted: fall back to our own location, which
+		// is where this uninstaller actually came from.
+		appDir = ""
+	}
 	if appDir == "" {
 		if self, err := os.Executable(); err == nil {
-			appDir = filepath.Dir(self)
+			candidate := filepath.Dir(self)
+			if safeUninstallDir(candidate) {
+				appDir = candidate
+			}
 		}
 	}
 	store, _ := config.Open(dataDir())
@@ -356,45 +404,41 @@ func (s *SetupService) uninstallNow(o UninstallOptions) {
 	}
 
 	s.emit(Progress{Step: "shortcuts", Pct: 0.3, Note: "Removing shortcuts"})
-	os.Remove(startMenuLink())
-	os.Remove(filepath.Join(desktopDir(), "Snag.lnk"))
+	recycleIfExists(startMenuLink())
+	recycleIfExists(filepath.Join(desktopDir(), "Snag.lnk"))
 	winapi.RegDeleteValue(runKey, "snag")
 	winapi.RegDeleteTree(uninstallKey)
 
 	if o.RemoveClips {
 		s.emit(Progress{Step: "settings", Pct: 0.5, Note: "Deleting clips"})
-		// only remove files we recorded, people pick folders like Videos
-		dirs := map[string]bool{}
+		// Only remove files we recorded; never recurse into folders a user may
+		// have chosen (e.g. Videos). Recycle instead of permanent deletion.
 		for _, c := range trackedClips() {
-			os.Remove(c.Path)
-			dirs[filepath.Dir(c.Path)] = true
-		}
-		for d := range dirs {
-			os.Remove(d)
+			recycleIfExists(c.Path)
 		}
 		if cfg.ClipsDir != "" {
-			os.Remove(cfg.ExportsPath())
-			os.Remove(cfg.ClipsDir)
+			recycleIfExists(cfg.ExportsPath())
+			recycleIfExists(cfg.ClipsDir)
 		}
 	}
 
 	if o.RemoveData {
 		s.emit(Progress{Step: "settings", Pct: 0.7, Note: "Deleting settings and thumbnails"})
 		if cfg.FFmpegDir != "" {
-			os.Remove(filepath.Join(cfg.FFmpegDir, "ffmpeg.exe"))
-			os.Remove(filepath.Join(cfg.FFmpegDir, "ffprobe.exe"))
-			os.Remove(cfg.FFmpegDir)
+			recycleIfExists(filepath.Join(cfg.FFmpegDir, "ffmpeg.exe"))
+			recycleIfExists(filepath.Join(cfg.FFmpegDir, "ffprobe.exe"))
+			recycleIfExists(cfg.FFmpegDir)
 		}
-		os.RemoveAll(dataDir())
+		recycleIfExists(dataDir())
 	}
 
 	s.emit(Progress{Step: "register", Pct: 0.9, Note: "Removing Snag"})
 	if appDir != "" {
-		os.Remove(filepath.Join(appDir, "Snag.exe"))
+		recycleIfExists(filepath.Join(appDir, "Snag.exe"))
 		// Update swaps leave these behind; removing them avoids a partial
 		// uninstall and a stale executable in the app folder.
-		os.Remove(filepath.Join(appDir, "Snag.exe.old"))
-		os.Remove(filepath.Join(appDir, "Snag.exe.new"))
+		recycleIfExists(filepath.Join(appDir, "Snag.exe.old"))
+		recycleIfExists(filepath.Join(appDir, "Snag.exe.new"))
 		ours := true
 		if entries, err := os.ReadDir(appDir); err == nil {
 			for _, e := range entries {

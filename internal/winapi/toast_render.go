@@ -213,6 +213,55 @@ type textFn func(s string, semibold bool, sizePx, w, h int) []uint8
 
 func px2(v, scale float64) float64 { return math.Round(v * scale) }
 
+// Static toast bitmaps are expensive to rasterize (full-canvas shadow loop),
+// so keep the last few by content. Progress toasts are keyed by their bucket
+// to avoid allocating a distinct bitmap for every animation frame.
+type toastCacheKey struct {
+	kind                ToastKind
+	title, sub          string
+	progressBucket      int
+	scale               float64
+}
+
+type toastBitmap struct {
+	w, h int
+	bgra []byte
+}
+
+const maxToastCacheEntries = 32
+
+var (
+	toastCacheMu sync.Mutex
+	toastCache   = make(map[toastCacheKey]toastBitmap)
+)
+
+func cachedRenderToast(v toastView, scale float64, text textFn) (int, int, []byte) {
+	key := toastCacheKey{
+		kind:           v.kind,
+		title:          v.title,
+		sub:            v.sub,
+		progressBucket: int(math.Round(v.progress * 100)),
+		scale:          scale,
+	}
+	toastCacheMu.Lock()
+	hit, ok := toastCache[key]
+	toastCacheMu.Unlock()
+	if ok {
+		return hit.w, hit.h, hit.bgra
+	}
+	w, h, bgra := renderToast(v, scale, text)
+	toastCacheMu.Lock()
+	if len(toastCache) >= maxToastCacheEntries {
+		for k := range toastCache {
+			delete(toastCache, k)
+			break
+		}
+	}
+	toastCache[key] = toastBitmap{w: w, h: h, bgra: bgra}
+	toastCacheMu.Unlock()
+	return w, h, bgra
+}
+
 // premultiplied bgra for UpdateLayeredWindow
 func renderToast(v toastView, scale float64, text textFn) (w, h int, bgra []byte) {
 	pad := px2(tPad, scale)
