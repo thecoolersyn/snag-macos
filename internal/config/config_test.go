@@ -215,3 +215,15 @@ func TestSetPreservesUnknownSettings(t *testing.T) {
 		t.Fatal("unknown settings were dropped")
 	}
 }
+
+func TestSafeNameReservedWindowsDevices(t *testing.T) {
+	for _, name := range []string{"CON", "nul", "Com1", "LPT9.txt", "aux"} {
+		got := SafeName(name)
+		if !strings.HasPrefix(got, "_") {
+			t.Errorf("SafeName(%q) = %q, want a reserved-name prefix", name, got)
+		}
+	}
+	if got := SafeName("Game 2026-01-01"); got != "Game 2026-01-01" {
+		t.Fatalf("ordinary name changed: %q", got)
+	}
+}
