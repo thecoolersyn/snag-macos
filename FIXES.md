@@ -48,7 +48,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | LIB-04 | MEDIUM | FIXED | ed94f2c | Add Library.Close to stop timers and persist synchronously; Core.shutdown calls it. Test: TestCloseFlushesPendingDebounce. |
 | LIB-05 | MEDIUM | FIXED | bc5ecd7 | DeleteFolder now saves first, then applies deletion and clears assignments. Test: TestDeleteFolderSaveFailureKeepsAssignments. |
 | LIB-06 | MEDIUM | FIXED | ebf6ad9 | Thumb/Sprite flags require a non-empty output file. Test: TestOutputProducedRequiresFile. |
-| MAC-07 | MEDIUM | PENDING | — | Mic path assumes a 48 kHz mono input; fallback feeds native-rate samples to a 48 kHz AAC encoder |
+| MAC-07 | MEDIUM | FIXED-UNVERIFIED | a2ee358 | Mic frames are resampled to 48 kHz mono or dropped with an error. Human: use a microphone whose native rate is not 48 kHz, capture with mic on, and verify the track is in tune and in sync. |
 | NET-01 | MEDIUM | PENDING | — | `newerVersion` is not semver-aware: pre-releases and build metadata compare incorrectly |
 | REC-02 | MEDIUM | FIXED | 0311408 | Increment audioN before the header branch; PSI every 30 audio frames. Test: TestAudioPSICadence. |
 | REC-04 | MEDIUM | PENDING | — | DropSilentMic never drops a mic that has never been loud |

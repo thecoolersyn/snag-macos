@@ -607,19 +607,24 @@ final class Capture: NSObject, SCStreamDelegate, SCStreamOutput {
         let converter = AVAudioConverter(from: format, to: target)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] pcm, _ in
             guard let self = self else { return }
-            var floats: [Float]
-            if let converter = converter,
+            // Never feed native-rate/interleaved samples to the 48 kHz mono AAC
+            // encoder: that produces a clip whose mic track is detuned. If the
+            // cached converter was not usable, build one from the actual tap
+            // format, and drop the frame with an error if conversion fails.
+            var floats: [Float]?
+            if let conv = converter ?? AVAudioConverter(from: pcm.format, to: target),
                let outBuffer = AVAudioPCMBuffer(pcmFormat: target, frameCapacity: 1024),
-               converter.convert(to: outBuffer, error: nil,
+               conv.convert(to: outBuffer, error: nil,
                     withInputFrom: { _, status in
                         status.pointee = .haveData
                         return pcm
                     }) == .haveData,
                let channel = outBuffer.floatChannelData?[0] {
                 floats = Array(UnsafeBufferPointer(start: channel, count: Int(outBuffer.frameLength)))
-            } else if let channel = pcm.floatChannelData?[0] {
-                floats = Array(UnsafeBufferPointer(start: channel, count: Int(pcm.frameLength)))
-            } else { return }
+            } else {
+                self.writer.event(["type": "error", "message": "mic conversion failed at \(pcm.format.sampleRate) Hz"])
+            }
+            guard let floats = floats else { return }
             let pts = self.writer.ticks()
             let data = self.micAudio?.encode(floats, pts: pts) ?? Data()
             if !data.isEmpty { self.writer.audio(data, pts: pts, mic: true) }
