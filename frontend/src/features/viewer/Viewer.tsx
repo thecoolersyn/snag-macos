@@ -113,6 +113,13 @@ export function Viewer({ id }: { id: string }) {
     }
   }, [clip, duration]);
 
+  // Track rows are rendered from clip.tracks, which can arrive after mount.
+  // Keep the export mix in sync so mute/volume edits are not silently dropped.
+  useEffect(() => {
+    const tracks = clip?.tracks ?? [];
+    setMix((prev) => tracks.map((_, i) => prev.find((m) => m.index === i) ?? { index: i, volume: 1, muted: false }));
+  }, [clip?.tracks]);
+
   const seek = useCallback((t: number) => {
     const v = video.current;
     setTime(t);

@@ -36,7 +36,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-EDGE-12 | MEDIUM | FIXED-UNVERIFIED | 562d2d5 | Trash fallback now exits non-zero with a clear 'permanently deleted' message. Human: delete a clip on a volume where Finder Trash is unavailable and confirm the warning. |
 | B-EDGE-13 | MEDIUM | FIXED | 2965c0b | Sweep stale .snag-*.ts at startup; shutdown waits up to 3s for saves. Test: TestSweepStaging. |
 | B-FE-09 | MEDIUM | FIXED-UNVERIFIED | 5624a92 | Optimistic settings change is rolled back on backend error. Human: make settings file unwritable, toggle a setting, confirm UI reverts after the error toast. |
-| B-FE-10 | MEDIUM | PENDING | — | Track mute/volume edits silently no-op when `mix` is empty while track rows are shown |
+| B-FE-10 | MEDIUM | FIXED-UNVERIFIED | 18b5fb8 | Viewer mix reconciled from clip.tracks; setTrack upserts by index. Human: open a clip whose tracks arrive via a late refresh and toggle mute/volume, checking ExportOptions. |
 | B-LIB-06 | MEDIUM | FIXED | 18e00ff | Sync temp file before rename and parent dir after (Windows skips dir sync). Test: TestWriteFileAtomicSyncsFileAndDir. |
 | BUILD-03 | MEDIUM | PENDING | — | Both release workflows upload an asset named checksums.txt to the same GitHub release, so one platform's hashes are lost |
 | BUILD-04 | MEDIUM | PENDING | — | macOS checksums.txt stores a build-path prefix instead of the asset basename, breaking updater verification and shasum -c |

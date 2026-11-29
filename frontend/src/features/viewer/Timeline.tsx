@@ -1,6 +1,6 @@
 import { SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
 import * as P from "@radix-ui/react-popover";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import frost from "@/assets/live.jpg";
 import { Slider } from "@/components/ui/slider";
 import { api, type Clip, type TrackMix } from "@/lib/api";
@@ -87,7 +87,7 @@ export function Timeline({
   setInOut: (v: [number, number]) => void;
   onSeek: (t: number) => void;
   mix: TrackMix[];
-  setMix: (m: TrackMix[]) => void;
+  setMix: Dispatch<SetStateAction<TrackMix[]>>;
   cuts?: [number, number][];
   onRemoveCut?: (i: number) => void;
 }) {
@@ -131,7 +131,10 @@ export function Timeline({
   };
   const up = () => (drag.current = null);
 
-  const setTrack = (i: number, p: Partial<TrackMix>) => setMix(mix.map((m) => (m.index === i ? { ...m, ...p } : m)));
+  const setTrack = (i: number, p: Partial<TrackMix>) => setMix((prev) => {
+    if (!prev.some((m) => m.index === i)) return [...prev, { index: i, volume: 1, muted: false, ...p }];
+    return prev.map((m) => (m.index === i ? { ...m, ...p } : m));
+  });
   const rows = 22 + 48 + tracks.length * 40;
 
   return (
