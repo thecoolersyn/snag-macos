@@ -256,6 +256,8 @@ var Candidates = []Encoder{
 	{Name: "hevc_nvenc", Label: "NVENC HEVC", Codec: "hevc", Vendor: "nvidia", Hardware: true},
 	{Name: "h264_amf", Label: "AMF H.264", Codec: "h264", Vendor: "amd", Hardware: true},
 	{Name: "hevc_amf", Label: "AMF HEVC", Codec: "hevc", Vendor: "amd", Hardware: true},
+	{Name: "h264_videotoolbox", Label: "VideoToolbox H.264", Codec: "h264", Vendor: "apple", Hardware: true},
+	{Name: "hevc_videotoolbox", Label: "VideoToolbox HEVC", Codec: "hevc", Vendor: "apple", Hardware: true},
 	{Name: "h264_qsv", Label: "Quick Sync H.264", Codec: "h264", Vendor: "intel", Hardware: true},
 	{Name: "hevc_qsv", Label: "Quick Sync HEVC", Codec: "hevc", Vendor: "intel", Hardware: true},
 	{Name: "libx264", Label: "x264 (CPU)", Codec: "h264", Vendor: "cpu"},

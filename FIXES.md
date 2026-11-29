@@ -67,7 +67,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-MAC-06 | MEDIUM | FIXED | 2e7c8b9 | Fire-and-forget macOS helper processes are reaped via StartDetached. Test: TestStartDetachedReapsChild. |
 | EDGE-09 | MEDIUM | FIXED | a40f0b2 | Display watcher detects label changes, not just resolution. Test: TestDisplayChanged. |
 | EDGE-10 | MEDIUM | FIXED-UNVERIFIED | 1b35b55 | macOS restart budget resets after a 30s healthy session. Human: on macOS, let a capture run >30s then force four startup failures and confirm it retries instead of staying Failed. |
-| FFMPEG-02 | MEDIUM | PENDING | — | `hevc_videotoolbox` shrink encoder is unreachable — never present in the availability set used to gate tries |
+| FFMPEG-02 | MEDIUM | FIXED | 570be19 | VT encoders added to Candidates; macOS bypasses availability gate for VT hevc shrink. Test: TestVideoToolboxShrinkReachable. |
 | MAC-03 | MEDIUM | PENDING | — | SCK stream-stop errors are logged only; no restart or helper exit, so capture stalls until the 8-second watchdog |
 | WIN-03 | MEDIUM | PENDING | — | WASAPI capture never reacts to device change, default switch or hot-unplug |
 | WIN-04 | MEDIUM | PENDING | — | Toast DPI scaling uses system DPI on all monitors |

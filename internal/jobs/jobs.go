@@ -9,6 +9,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -761,6 +762,15 @@ func (m *Manager) available() map[string]bool {
 	return avail
 }
 
+// On macOS the VT encoder is provided by the OS helper, not ffmpeg -encoders,
+// so a probe that returns no VT entry must not hide the shrink try.
+func shrinkAllowed(enc string, avail map[string]bool, goos string) bool {
+	if goos == "darwin" && enc == "hevc_videotoolbox" {
+		return true
+	}
+	return len(avail) == 0 || avail[enc]
+}
+
 type shrinkTry struct {
 	enc  string
 	args []string
@@ -811,7 +821,7 @@ func (m *Manager) runShrink(ctx context.Context, j *Job) (string, error) {
 	tries := shrinkTries(pref)
 	var lastErr error
 	for _, tr := range tries {
-		if len(avail) > 0 && !avail[tr.enc] {
+		if !shrinkAllowed(tr.enc, avail, runtime.GOOS) {
 			continue
 		}
 		args := []string{"-y", "-hwaccel", "auto", "-i", src.Path, "-map", "0", "-c:v", tr.enc}

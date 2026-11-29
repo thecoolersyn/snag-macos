@@ -42,3 +42,21 @@ func TestShrinkCodecNormalized(t *testing.T) {
 		}
 	}
 }
+
+func TestVideoToolboxShrinkReachable(t *testing.T) {
+	found := false
+	for _, tr := range shrinkTries("hevc") {
+		if tr.enc == "hevc_videotoolbox" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("hevc_videotoolbox missing from hevc shrink tries")
+	}
+	if !shrinkAllowed("hevc_videotoolbox", map[string]bool{}, "darwin") {
+		t.Fatal("VT shrink try is hidden when the probe returns no encoders")
+	}
+	if shrinkAllowed("hevc_videotoolbox", map[string]bool{"libx265": true}, "windows") {
+		t.Fatal("unavailable encoder should still be skipped on Windows")
+	}
+}
