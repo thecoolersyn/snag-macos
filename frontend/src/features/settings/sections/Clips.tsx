@@ -5,6 +5,7 @@ import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { api, type Estimate } from "@/lib/api";
 import { clock } from "@/lib/format";
+import { isMac } from "@/lib/platform";
 import { useStore } from "@/lib/store";
 import { Row, Section, type SectionProps } from "../parts";
 
@@ -62,8 +63,11 @@ export function ClipsSection({ s, set, est }: SectionProps & { est: Estimate | n
       <Row title="Start capturing when Snag opens">
         <Switch checked={s.autoStartBuffer} onCheckedChange={(v) => set({ autoStartBuffer: v })} />
       </Row>
-      <Row title="Only capture during games" desc="Pauses 45 s after you leave a game, zero cost while idle">
-        <Switch checked={s.smartMode} onCheckedChange={(v) => set({ smartMode: v })} />
+      <Row
+        title="Only capture during games"
+        desc={isMac() ? "Not available on macOS: game detection needs Windows" : "Pauses 45 s after you leave a game, zero cost while idle"}
+      >
+        <Switch checked={s.smartMode} disabled={isMac()} onCheckedChange={(v) => set({ smartMode: v })} />
       </Row>
       <Row title="Sound when a clip saves" desc="Quick confirmation without leaving the game">
         <Switch checked={s.saveSound} onCheckedChange={(v) => set({ saveSound: v })} />

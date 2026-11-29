@@ -337,7 +337,7 @@ func (c *Core) start() {
 		c.probeTools(false)
 		s := c.store.Get()
 		c.lib.Scan(s.ClipsDir, s.ExportsPath())
-		if s.AutoStartBuffer && !s.SmartMode && c.Tools().FFmpeg != "" {
+		if s.AutoStartBuffer && !smartModeActive(s) && c.Tools().FFmpeg != "" {
 			c.rec.Start()
 		}
 	}()
@@ -360,6 +360,12 @@ func (c *Core) start() {
 			}
 		}
 	}()
+}
+
+// Smart Mode needs game detection, which is only implemented on Windows.
+// On macOS a saved smartMode=true must not prevent the buffer from starting.
+func smartModeActive(s config.Settings) bool {
+	return runtime.GOOS == "windows" && s.SmartMode
 }
 
 func (c *Core) shutdown() {
