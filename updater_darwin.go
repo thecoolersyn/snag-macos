@@ -159,7 +159,7 @@ func (c *Core) restartForUpdate() error {
 	if err != nil {
 		return err
 	}
-	if err := exec.Command("open", app).Start(); err != nil {
+	if err := startFreshInstance(app, true); err != nil {
 		return err
 	}
 	go c.app.Quit()

@@ -47,6 +47,17 @@ func main() {
 		log.Fatal(err)
 	}
 
+	// A relaunch for an update or after granting a permission must start a
+	// genuinely independent process: the old one is about to quit, so the new
+	// one must not hand itself off through the single-instance lock.
+	var single *application.SingleInstanceOptions
+	if !slices.Contains(os.Args[1:], "--fresh-instance") {
+		single = &application.SingleInstanceOptions{
+			UniqueID:               "gg.snag.desktop",
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) { core.openWindow() },
+		}
+	}
+
 	app := application.New(application.Options{
 		Name:        "Snag",
 		Description: "Lightweight replay buffer and clip editor",
@@ -64,11 +75,8 @@ func main() {
 			// ui is embedded, a disk cache is pointless
 			AdditionalBrowserArgs: []string{"--disk-cache-size=8388608"},
 		},
-		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID:               "gg.snag.desktop",
-			OnSecondInstanceLaunch: func(application.SecondInstanceData) { core.openWindow() },
-		},
-		OnShutdown: core.shutdown,
+		SingleInstance: single,
+		OnShutdown:     core.shutdown,
 	})
 	core.app = app
 	core.setupTray()

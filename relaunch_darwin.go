@@ -24,9 +24,16 @@ func relaunchApp() error {
 	if filepath.Ext(dir) != ".app" {
 		return errors.New("not running from a .app bundle")
 	}
-	cmd := exec.Command("open", "-n", dir, "--args", "--tray")
-	if err := cmd.Start(); err != nil {
-		return err
+	return startFreshInstance(dir, true)
+}
+
+// startFreshInstance asks Launch Services for a new process that skips the
+// single-instance handoff. Run (not Start) is used so a failed launch is
+// reported instead of quitting the old instance with nothing to replace it.
+func startFreshInstance(app string, tray bool) error {
+	args := []string{"-n", app, "--args", "--fresh-instance"}
+	if tray {
+		args = append(args, "--tray")
 	}
-	return nil
+	return exec.Command("open", args...).Run()
 }
