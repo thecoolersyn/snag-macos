@@ -31,12 +31,38 @@ final class FrameWriter {
     private let handle = FileHandle.standardOutput
     private let lock = NSLock()
     private let started = Date()
+    private var anchorDate: Date?
+    private var anchorMedia: Double?
+    private var anchorTicks: Int64 = 0
 
-    /// SCK sample timestamps are absolute host times, not a 0-based media
-    /// clock. The TS ring uses 33-bit 90 kHz PTS, so normalise everything to
-    /// a single relative timeline shared by video, system audio and mic.
+    private func ticksLocked() -> Int64 {
+        if let anchored = anchorDate {
+            return anchorTicks + Int64(max(0, Date().timeIntervalSince(anchored)) * 90000)
+        }
+        return Int64(max(0, Date().timeIntervalSince(started)) * 90000)
+    }
+
+    /// Wall-clock fallback for audio paths that do not carry a sample PTS.
     func ticks() -> Int64 {
-        Int64(max(0, Date().timeIntervalSince(started)) * 90000)
+        lock.lock()
+        defer { lock.unlock() }
+        return ticksLocked()
+    }
+
+    /// Rebase an SCK/VT sample timestamp onto the same relative 90 kHz clock
+    /// used by ticks(), anchoring on the first sample seen. Video and audio
+    /// then share one monotonic timeline instead of using callback wall time.
+    func ticks(_ cm: CMTime) -> Int64 {
+        guard cm.isValid, !cm.isIndefinite else { return ticks() }
+        let seconds = cm.seconds
+        lock.lock()
+        defer { lock.unlock() }
+        if anchorMedia == nil {
+            anchorMedia = seconds
+            anchorDate = Date()
+            anchorTicks = Int64(max(0, Date().timeIntervalSince(started)) * 90000)
+        }
+        return anchorTicks + Int64(max(0, seconds - anchorMedia!) * 90000)
     }
 
     func start() {
@@ -326,17 +352,20 @@ final class VTEncoder {
             duration: CMTime(value: 1, timescale: 30),
             frameProperties: properties as CFDictionary? ?? [: ] as CFDictionary, infoFlagsOut: nil,
             outputHandler: { [weak self] status, flags, sample in
-                guard status == noErr, let sample = sample else { return }
-                self?.output(sample, keyframe: isKeyframe(sample))
+                guard let self = self else { return }
+                self.queue.async {
+                    guard status == noErr, let sample = sample else { return }
+                    self.output(sample, pts: pts, keyframe: isKeyframe(sample))
+                }
             })
         if status != noErr {
             writer.event(["type": "error", "message": "encode failed: \(status)"])
         }
     }
 
-    private func output(_ sample: CMSampleBuffer, keyframe: Bool) {
+    private func output(_ sample: CMSampleBuffer, pts: CMTime, keyframe: Bool) {
         guard let data = annexB(sample, codec: codec, forceParams: keyframe) else { return }
-        writer.video(data, pts: writer.ticks(), keyframe: keyframe)
+        writer.video(data, pts: writer.ticks(pts), keyframe: keyframe)
     }
 }
 

@@ -13,7 +13,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | FFMPEG-01 | HIGH | FIXED | 2263849 | Bounded size-fit loop re-stats after each pass and fails clearly if over; lower audio bitrate for tiny targets. Tests: TestNextKbps, TestFitTargetRechecksSize. |
 | LIB-01 | HIGH | FIXED | 1d2cb75 | Quarantine unparsable index as library.json.corrupt-<unix>; block writes if quarantine fails. Test: TestOpenCorruptJSONPreservesOriginal. |
 | LIB-03 | HIGH | FIXED | 72ae101 | Log and retry failed index writes; dirty flag retained until a successful save. Test: TestPersistWriteFailureRetries. |
-| MAC-01 | HIGH | PENDING | — | Video PTS is taken at encoder-output time instead of from the captured sample (confirmed jitter) |
+| MAC-01 | HIGH | FIXED-UNVERIFIED | 50554c3 | Video frames stamped from SCK/VT sample PTS on a shared monotonic clock; selftest PTS deltas 2999-3001. Human: verify live capture A/V sync with ScreenCaptureKit. |
 | MAC-02 | HIGH | PENDING | — | Window capture silently degrades to full-display capture when the target window is not on screen |
 | REC-01 | HIGH | FIXED | b6a237d | Header() appended verbatim in Video(); PSI cadence test over frames 1-61. |
 | REC-03 | HIGH | FIXED | 5877f05 | Guard 1+ptr in parsePAT/parsePMT; malformed PSI packets are dropped. Test: TestMalformedPSIPointerField. |
