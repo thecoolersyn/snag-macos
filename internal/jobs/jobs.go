@@ -490,13 +490,17 @@ func targetKbps(mb, dur float64, audio int) int {
 func f2(v float64) string { return strconv.FormatFloat(v, 'f', 3, 64) }
 
 func copyArgs(src Source, o ExportOptions, out string) []string {
-	a := []string{"-y", "-ss", f2(o.Start), "-to", f2(o.End), "-i", src.Path, "-map", "0:v:0"}
+	// -ss/-to must be output options here: as input options they snap to the
+	// preceding keyframe and -to caps the input timeline, producing a longer file.
+	// -copyinkf keeps the leading (non-keyframe) packets that output-side -ss
+	// would otherwise skip, so the requested duration is copied exactly.
+	a := []string{"-y", "-i", src.Path, "-ss", f2(o.Start), "-to", f2(o.End), "-map", "0:v:0"}
 	for _, t := range o.Tracks {
 		if !t.Muted && t.Index < src.Tracks {
 			a = append(a, "-map", fmt.Sprintf("0:a:%d", t.Index))
 		}
 	}
-	return append(a, "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out)
+	return append(a, "-copyinkf", "-c", "copy", "-avoid_negative_ts", "make_zero", "-movflags", "+faststart", out)
 }
 
 func blurFrames(level string, srcFPS, outFPS float64) int {
