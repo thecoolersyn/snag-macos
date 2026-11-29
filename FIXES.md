@@ -11,7 +11,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-MAC-01 | HIGH | PENDING | — | Async VideoToolbox encoder errors are silently discarded |
 | EDGE-03 | HIGH | PENDING | — | macOS clips are always named "Desktop" — game name poll is unreachable with default settings |
 | FFMPEG-01 | HIGH | PENDING | — | "Fit X MB" export never re-checks size after the one corrective re-encode; long clips silently exceed the limit |
-| LIB-01 | HIGH | PENDING | — | Corrupt library.json silently resets the index and is overwritten on the next change |
+| LIB-01 | HIGH | FIXED | 1d2cb75 | Quarantine unparsable index as library.json.corrupt-<unix>; block writes if quarantine fails. Test: TestOpenCorruptJSONPreservesOriginal. |
 | LIB-03 | HIGH | PENDING | — | persist() ignores atomic-write errors: changes exist only in memory |
 | MAC-01 | HIGH | PENDING | — | Video PTS is taken at encoder-output time instead of from the captured sample (confirmed jitter) |
 | MAC-02 | HIGH | PENDING | — | Window capture silently degrades to full-display capture when the target window is not on screen |

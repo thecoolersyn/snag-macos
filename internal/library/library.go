@@ -64,6 +64,7 @@ type Library struct {
 	onChange    func()
 	work        chan string
 	saveT       *time.Timer
+	saveBlocked bool
 }
 
 func Open(dataDir string, tools func() ffmpeg.Tools, onChange func()) *Library {
@@ -78,7 +79,7 @@ func Open(dataDir string, tools func() ffmpeg.Tools, onChange func()) *Library {
 	}
 	if b, err := os.ReadFile(l.path); err == nil {
 		var list []*Clip
-		if json.Unmarshal(b, &list) == nil {
+		if uerr := json.Unmarshal(b, &list); uerr == nil {
 			skipped := 0
 			for _, c := range list {
 				if c == nil || c.ID == "" {
@@ -90,7 +91,19 @@ func Open(dataDir string, tools func() ffmpeg.Tools, onChange func()) *Library {
 			if skipped > 0 {
 				slog.Warn("library: skipped entries without a usable ID", "count", skipped, "path", l.path)
 			}
+		} else {
+			q := fmt.Sprintf("%s.corrupt-%d", l.path, time.Now().Unix())
+			if rerr := os.Rename(l.path, q); rerr != nil {
+				// Never overwrite an index we could not parse and could not move aside.
+				l.saveBlocked = true
+				slog.Error("library: corrupt index could not be quarantined; changes will not be saved", "path", l.path, "parse_error", uerr, "rename_error", rerr)
+			} else {
+				slog.Warn("library: quarantined corrupt index", "from", l.path, "to", q, "parse_error", uerr)
+			}
 		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		l.saveBlocked = true
+		slog.Error("library: index could not be read; changes will not be saved", "path", l.path, "error", err)
 	}
 	l.loadFolders()
 	os.MkdirAll(l.ThumbDir(), 0o755)
@@ -126,6 +139,10 @@ func (l *Library) changed() {
 
 func (l *Library) persist() {
 	l.mu.Lock()
+	if l.saveBlocked {
+		l.mu.Unlock()
+		return
+	}
 	list := l.sortedLocked()
 	b, err := json.MarshalIndent(list, "", " ")
 	l.mu.Unlock()
