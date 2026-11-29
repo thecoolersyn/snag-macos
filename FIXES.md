@@ -86,10 +86,10 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | BUILD-06 | MEDIUM | FIXED-UNVERIFIED | e9281b0 | Info.plist versions stamped from SNAG_VERSION via plutil. Human: build with SNAG_VERSION=vX.Y.Z and check Info.plist and About show X.Y.Z. |
 | BUILD-07 | MEDIUM | BLOCKED | 9fa67b1 | See ledger: needs Developer ID/notary credentials. |
 | BUILD-08 | MEDIUM | FIXED-UNVERIFIED | c03a76d | Installer build rejects missing/tiny Snag.exe payload. Human: on Windows, run build.bat with a 0-byte placeholder and confirm it fails before embedding. |
-| BUILD-12 | MEDIUM | BLOCKED | a4dceed | BLOCKED: adding an approval gate requires a GitHub protected environment configured by the maintainer. Current release.yml/macos.yml publish directly on v* tags and check.yml excludes tags. Options: (1) add environment: release to both release workflows and configure required reviewers in GitHub settings (RECOMMENDED); (2) gate releases on check.yml via workflow_run; (3) keep automatic tag releases. No workflow change made without the environment configuration. |
+| BUILD-12 | MEDIUM | BLOCKED | 10b34ed | See ledger: needs protected GitHub environment/reviewers. |
 | B-NET-10 | LOW | PENDING | — | Updater checksum verification and file swap use predictable temp paths with a same-user TOCTOU window |
 | BUILD-10 | LOW | PENDING | — | GitHub Actions are referenced by mutable major tags rather than pinned commit SHAs |
-| BUILD-11 | LOW | PENDING | — | macos.yml grants contents:write to pull_request runs |
+| BUILD-11 | LOW | FIXED-UNVERIFIED | 2777e84 | macOS PR runs use read-only token; release job has scoped write permission. Human: open a PR and confirm the macOS workflow token has no write scope. |
 | BUILD-14 | LOW | PENDING | — | Signing helper installs a trusted root CA with a hardcoded password and an unencrypted private key (no secret is actually committed) |
 | LIB-07 | LOW | PENDING | — | Media server sends wildcard CORS and never validates Host/Origin (loopback bind itself is correct) |
 | NET-06 | LOW | PENDING | — | Copy diagnostics includes the absolute .app bundle path, leaking local username/directory layout |
