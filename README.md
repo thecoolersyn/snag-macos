@@ -128,24 +128,38 @@ Updates install themselves. Snag compares the newest release tag here with its o
 
 ## Build it yourself
 
-You need Go and Node.js.
+You need **Go 1.26+** and **Node.js 22+** (npm). On macOS you also need the Xcode Command Line Tools (`xcode-select --install`) and a Swift compiler.
+
+Windows (cmd or PowerShell):
 
 ```
-build.bat              bin\Snag.exe and bin\SnagSetup.exe   (Windows)
-./build.sh             bin/macos/Snag.app + universal dmg   (macOS)
-./build.sh --arm64     Apple Silicon only, faster local build
+build.bat             bin\Snag.exe + bin\SnagSetup.exe   (release)
+build.bat debug       bin\Snag-debug.exe                 (console + devtools)
 ```
 
-`./build.sh` bundles pinned, SHA-256-verified **static** `ffmpeg`/`ffprobe` (eugeneware/ffmpeg-static b6.1.1, universal2; they link only system frameworks) plus their license into the app. Use `FFMPEG_BIN`/`FFPROBE_BIN` to supply your own static builds, or `--no-ffmpeg` for a small development build that relies on a system FFmpeg. The live capture path does not need FFmpeg at all.
+macOS (zsh):
 
-Local builds don't update themselves. `npm run dev` inside `frontend` opens the UI in a browser with fake data (`?mock`).
+```
+./build.sh            bin/macos/Snag-<version>-universal.dmg
+./build.sh --arm64    Apple Silicon only, faster local build
+./build.sh --skip-frontend   reuse an already-built frontend
+./build.sh --no-ffmpeg       small dev build using a system FFmpeg
+```
+
+Both scripts build the frontend automatically, so `npm run build` in `frontend/` is optional beforehand. `./build.sh` bundles pinned, SHA-256-verified **static** `ffmpeg`/`ffprobe` (eugeneware/ffmpeg-static b6.1.1, universal2; they link only system frameworks) plus their license into the app. Use `FFMPEG_BIN`/`FFPROBE_BIN` to supply your own static builds. The live capture path does not need FFmpeg at all. macOS builds are ad-hoc signed unless `SIGN_IDENTITY` names a real certificate.
+
+### Automatic builds
+
+[`.github/workflows/auto-build.yml`](.github/workflows/auto-build.yml) runs on every push to `main`, every pull request and on demand (**Actions → auto-build → Run workflow**). The Windows job uploads `snag-windows-exe` (`Snag.exe`, `SnagSetup.exe`, `checksums-windows.txt`); the macOS job uploads `snag-macos-dmg` (the universal `.dmg` and `checksums-macos.txt`). Download them from the **Artifacts** section of the workflow run. These are CI artifacts, not releases.
+
+Local builds don't update themselves. `npm run dev` inside `frontend` opens the UI in a browser with fake data (`?mock`). Tests: `go test ./...` and `npm run build` in `frontend/`.
 
 <details>
 <summary><b>Releasing</b></summary>
 
 <br>
 
-Push a tag and GitHub Actions builds both exes, writes `checksums.txt` and publishes the release:
+Push a tag and `release.yml` / `macos.yml` build the Windows exes and macOS dmg, write checksums and publish the release:
 
 ```
 git tag v0.2.0

@@ -1,0 +1,95 @@
+name: auto-build
+
+# Every push to main and every pull request gets installable artifacts:
+# a Windows .exe and a macOS .dmg. Tagged releases are published separately
+# by release.yml and macos.yml.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Build Snag.exe and SnagSetup.exe
+        shell: cmd
+        env:
+          SNAG_REPO: ${{ github.repository }}
+        run: call build.bat
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Get-FileHash bin/Snag.exe, bin/SnagSetup.exe -Algorithm SHA256 |
+            ForEach-Object { "{0}  {1}" -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) } |
+            Set-Content -Encoding ascii bin/checksums-windows.txt
+          Get-Content bin/checksums-windows.txt
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: snag-windows-exe
+          path: |
+            bin/Snag.exe
+            bin/SnagSetup.exe
+            bin/checksums-windows.txt
+          if-no-files-found: error
+
+  macos:
+    name: macOS (.dmg)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Build frontend (embedded by Go)
+        run: |
+          cd frontend
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Verify the Swift helper and encoder probe
+        run: |
+          swiftc -O mac/SnagCapture.swift -o /tmp/SnagCapture
+          /tmp/SnagCapture probe
+          /tmp/SnagCapture selftest > /tmp/snag-selftest.bin
+
+      - name: Build universal Snag.app and .dmg
+        env:
+          SNAG_VERSION: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '0.1.0' }}
+          SNAG_REPO: ${{ github.repository }}
+        run: ./build.sh
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: snag-macos-dmg
+          path: |
+            bin/macos/*.dmg
+            bin/macos/checksums-macos.txt
+          if-no-files-found: error
