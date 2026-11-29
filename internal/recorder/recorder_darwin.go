@@ -532,6 +532,10 @@ wait:
 			<-fed
 			return nil
 		case err := <-readErr:
+			// ReadFrames can return while the helper is still alive. Kill and
+			// reap it like every other exit path, otherwise loop() spawns a
+			// second capture while the first still holds the mic and SCK stream.
+			stopHelper(cmd, exited, fed)
 			return fmt.Errorf("helper stopped: %v: %s", err, ffmpeg.Tail(stderr.String(), 400))
 		case <-exited:
 			return fmt.Errorf("helper exited: %s", ffmpeg.Tail(stderr.String(), 400))
@@ -553,6 +557,14 @@ wait:
 			}
 		}
 	}
+}
+
+// stopHelper kills a still-running helper and waits for both the process and
+// the TS feed goroutine to finish before returning.
+func stopHelper(cmd *exec.Cmd, exited, fed <-chan error) {
+	_ = cmd.Process.Kill()
+	<-exited
+	<-fed
 }
 
 // encoderIDFromEvent accepts both the current helper payload and the older

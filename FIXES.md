@@ -20,7 +20,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | CONC-01 | HIGH | FIXED | c4ece4a | Read r.last under r.mu in both Save implementations. Test: TestSaveLastNoRace (-race, darwin). |
 | CONC-04 | HIGH | PENDING | — | AACEncoder and Capture fields mutated from several dispatch queues without synchronization (Swift helper) |
 | WIN-01 | HIGH | FIXED-UNVERIFIED | 3629992 | Windows Save() metadata reads moved under r.mu; Windows-tagged race test compiles here. Human: run go test -race ./internal/recorder -run TestSaveMetadataNoRaceWindows on Windows and press F8 during capture startup/restart. |
-| B-MAC-02 | HIGH | PENDING | — | `readErr` exit path leaks the running capture helper process |
+| B-MAC-02 | HIGH | FIXED | 231bbf7 | readErr path kills and reaps the helper via stopHelper. Test: TestStopHelperKillsAndReaps. |
 | EDGE-01 | HIGH | PENDING | — | macOS screenshot hotkey always fails — Windows-only grabbers in shared `screenshot()` |
 | MAC-04 | HIGH | PENDING | — | "Restart to update" starts a second instance that is handed off to the old one, then quits the app |
 | B-PERF-01 | HIGH | PENDING | — | Measured live capture uses ~6-7% of a core in the tray process plus ~6.5% in the helper, vs README "Under 1% CPU" |
