@@ -169,6 +169,7 @@ No **Critical** or **High** severity Windows blocker was found: the code compile
 - **Recommended Fix:** Resolve the hostname before connecting and reject any address in private/loopback/link-local ranges (with a custom `net.Dialer.Control`), pin the validated IP through the redirect chain, and re-validate on every redirect.
 - **Windows Considerations:** Windows DNS/proxy settings and IPv6 link-local addresses must be covered by the same check.
 - **Verification:** Confirmed by source inspection; no live SSRF test was performed (audit-first, no destructive/network-fraud tests).
+- **Remediation Status:** FIXED - `validateRequestURL` now rejects plain HTTP, credentials, empty hosts and localhost/`.local`/`.internal` suffixes; `validateResolvedURL` resolves names and rejects private/loopback/link-local addresses; the expanded target is re-validated each upload; a `net.Dialer.Control` guard re-checks the actual address at connect time to close DNS-rebinding gaps; redirects re-run the literal checks. Verified: `go test ./internal/upload/` passes, including new SSRF regression tests. No live external request was made.
 
 ### [WIN-014] Imported SXCU regex patterns are compiled without complexity limits
 
@@ -519,6 +520,7 @@ No additional high-impact CPU defects were found beyond the polling and blocking
 - **Recommended Fix:** Store the handle in an `atomic.Uintptr` (or guard it with `ovMu`) and read it once into a local in `post()` before posting.
 - **Windows Considerations:** Win32 `HWND` values are process-local and safe to post from other threads; only the Go publication needs synchronization.
 - **Verification:** Confirmed by source inspection; `-race` execution not possible without a native GUI harness.
+- **Remediation Status:** FIXED - `ovHwnd` is now an `atomic.Uintptr`; the overlay thread stores the handle once and `post()` loads it into a local before use. Verified: `go build ./...` and `go vet ./...` pass on Windows; a live `-race` GUI harness is unavailable in this headless environment.
 
 ### [WIN-012] Async settings application can apply saves out of order
 

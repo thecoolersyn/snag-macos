@@ -135,8 +135,12 @@ const (
 )
 
 var (
-	ovOnce  sync.Once
-	ovHwnd  uintptr
+	ovOnce sync.Once
+	// Written by the overlay thread in startOverlay, read by callers of post().
+	// Keep it atomic: publishing the handle via a plain uintptr is a data race
+	// (and a torn read on 32-bit) even though startOverlay signals readiness
+	// with a channel.
+	ovHwnd atomic.Uintptr
 	ovMu    sync.Mutex
 	ovState toast
 	ovScale = 1.0
@@ -362,13 +366,14 @@ func startOverlay() {
 		wc := wndClassEx{lpfnWndProc: ovProc, hInstance: inst, lpszClassName: name}
 		wc.cbSize = uint32(unsafe.Sizeof(wc))
 		procRegisterClassExW.Call(uintptr(unsafe.Pointer(&wc)))
-		ovHwnd, _, _ = procCreateWindowExW.Call(
+		hwnd, _, _ := procCreateWindowExW.Call(
 			wsExTopmost|wsExToolWindow|wsExTransparent|wsExLayered|wsExNoActivate,
 			uintptr(unsafe.Pointer(name)), 0, wsPopup, 0, 0, 10, 10, 0, 0, inst, 0)
-		if ovHwnd != 0 {
+		ovHwnd.Store(hwnd)
+		if hwnd != 0 {
 			// otherwise the popup ends up in clips; report failure instead of
 			// claiming exclusion when the OS/driver refuses it.
-			r, _, _ := procSetWindowDisplayAffinity.Call(ovHwnd, wdaExcludeCapture)
+			r, _, _ := procSetWindowDisplayAffinity.Call(hwnd, wdaExcludeCapture)
 			if r != 0 {
 				displayAffinityOK.Store(true)
 			} else {
@@ -391,13 +396,14 @@ func startOverlay() {
 
 func post(t toast) {
 	ovOnce.Do(startOverlay)
-	if ovHwnd == 0 {
+	hwnd := ovHwnd.Load()
+	if hwnd == 0 {
 		return
 	}
 	ovMu.Lock()
 	ovState = t
 	ovMu.Unlock()
-	procPostMessageW.Call(ovHwnd, wmApp, 0, 0)
+	procPostMessageW.Call(hwnd, wmApp, 0, 0)
 }
 
 func ShowToast(kind ToastKind, title, sub, corner string, mon Monitor) {

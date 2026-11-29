@@ -21,6 +21,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -40,6 +41,11 @@ type SXCU struct {
 	ThumbnailURL    string            `json:"ThumbnailURL,omitempty"`
 	DeletionURL     string            `json:"DeletionURL,omitempty"`
 	ErrorMessage    string            `json:"ErrorMessage,omitempty"`
+
+	// testTransport is set only by in-package tests that serve requests from a
+	// local httptest server. It is unexported, so an imported .sxcu file can
+	// never set it; production uploads always use the hardened transport.
+	testTransport http.RoundTripper
 }
 
 type Result struct {
@@ -467,27 +473,99 @@ func sortedKeys(m map[string]string) []string {
 	return keys
 }
 
+// forbiddenIP reports whether an address must never be contacted by an
+// imported uploader: loopback, private, link-local, unspecified and the other
+// ranges the host OS routes locally. IPv4-mapped IPv6 addresses are checked
+// through their IPv4 form as well.
+func forbiddenIP(ip net.IP) bool {
+	if ip == nil {
+		return true
+	}
+	if v4 := ip.To4(); v4 != nil {
+		ip = v4
+	}
+	return ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() || ip.IsUnspecified() || ip.IsMulticast()
+}
+
 // validateRequestURL keeps imported .sxcu files from turning the uploader into
 // a client-side SSRF tool against loopback, private or link-local services.
+// It is applied both when the file is imported and again to the fully expanded
+// URL immediately before the request (templates can rewrite the host).
 func validateRequestURL(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil {
 		return fmt.Errorf("bad RequestURL: %w", err)
 	}
-	if u.Scheme != "https" {
-		return errors.New("uploader RequestURL must use https")
+	if !strings.EqualFold(u.Scheme, "https") || u.Host == "" {
+		return errors.New("uploader RequestURL must use https with a host")
+	}
+	if u.User != nil {
+		return errors.New("uploader RequestURL must not contain credentials")
 	}
 	host := strings.ToLower(u.Hostname())
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
+	if host == "" || host == "localhost" || strings.HasSuffix(host, ".localhost") ||
+		strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
 		return errors.New("uploader RequestURL must not target localhost")
 	}
+	if ip := net.ParseIP(host); ip != nil && forbiddenIP(ip) {
+		return errors.New("uploader RequestURL must not target a local or private address")
+	}
+	return nil
+}
+
+// validateResolvedURL performs the check after template expansion and resolves
+// names to IPs, so a public-looking hostname that points into a private range
+// is rejected too. Resolution is advisory for availability only: the dialer
+// re-checks the actual address it connects to (see safeDialer).
+func validateResolvedURL(ctx context.Context, raw string) error {
+	if err := validateRequestURL(raw); err != nil {
+		return err
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return err
+	}
+	host := strings.ToLower(u.Hostname())
 	if ip := net.ParseIP(host); ip != nil {
-		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() ||
-			ip.IsLinkLocalMulticast() || ip.IsUnspecified() {
+		if forbiddenIP(ip) {
 			return errors.New("uploader RequestURL must not target a local or private address")
+		}
+		return nil
+	}
+	addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	if err != nil {
+		return fmt.Errorf("cannot resolve uploader host: %w", err)
+	}
+	if len(addrs) == 0 {
+		return errors.New("uploader host does not resolve")
+	}
+	for _, a := range addrs {
+		if forbiddenIP(a.IP) {
+			return errors.New("uploader host resolves to a local or private address")
 		}
 	}
 	return nil
+}
+
+// safeDialer re-checks the actual address at connect time. This closes the
+// DNS-rebinding gap between validateResolvedURL (which may resolve a different
+// answer than the one the transport ends up dialing).
+func safeDialer() *net.Dialer {
+	return &net.Dialer{
+		Timeout: 30 * time.Second,
+		Control: func(_, address string, _ syscall.RawConn) error {
+			host, _, err := net.SplitHostPort(address)
+			if err != nil {
+				return err
+			}
+			ip := net.ParseIP(strings.Trim(host, "[]"))
+			if forbiddenIP(ip) {
+				return errors.New("refusing uploader connection to local or private address")
+			}
+			return nil
+		},
+	}
 }
 
 func sameOrigin(a, b *url.URL) bool {
@@ -528,6 +606,15 @@ func (u SXCU) Upload(ctx context.Context, path string, progress func(done, total
 		}
 		pu.RawQuery = q.Encode()
 		target = pu.String()
+	}
+	// Template parameters can change the host. Validate the URL that will
+	// actually be requested, not just the template stored in the .sxcu file.
+	// Tests with an injected transport bypass this so they can use a loopback
+	// fixture server; the production path always validates.
+	if u.testTransport == nil {
+		if err := validateResolvedURL(ctx, target); err != nil {
+			return Result{}, err
+		}
 	}
 
 	var body io.Reader
@@ -575,14 +662,24 @@ func (u SXCU) Upload(ctx context.Context, path string, progress func(done, total
 		req.Header.Set(k, v)
 	}
 
+	transport := u.testTransport
+	if transport == nil {
+		transport = &http.Transport{DialContext: safeDialer().DialContext}
+	}
 	client := &http.Client{
-		Timeout: 20 * time.Minute,
+		Timeout:   20 * time.Minute,
+		Transport: transport,
 		CheckRedirect: func(next *http.Request, via []*http.Request) error {
 			// Custom headers (API keys included) are not stripped by net/http on
 			// cross-host redirects, unlike Authorization. Refuse the hop instead
 			// of sending credentials to a host the uploader did not name.
 			if len(via) > 0 && !sameOrigin(next.URL, via[0].URL) {
 				return fmt.Errorf("refusing cross-origin redirect to %s", next.URL.Host)
+			}
+			// The same origin can still be an internal address in a crafted
+			// redirect; apply the literal checks again before following it.
+			if err := validateRequestURL(next.URL.String()); err != nil {
+				return fmt.Errorf("refusing unsafe redirect: %w", err)
 			}
 			return nil
 		},

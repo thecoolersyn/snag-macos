@@ -82,7 +82,8 @@ func TestSXCUUploads(t *testing.T) {
 
 	multi := SXCU{Name: "Test", RequestMethod: "POST", RequestURL: srv.URL + "/up", Body: "MultipartFormData", FileFormName: "upload",
 		Parameters: map[string]string{"expiry": "7d"}, Headers: map[string]string{"Authorization": "Bearer k"},
-		Arguments: map[string]string{"title": "{filename}"}, URL: "{json:files[0].url}", DeletionURL: "{json:files[0].del}", ErrorMessage: "{json:error}"}
+		Arguments: map[string]string{"title": "{filename}"}, URL: "{json:files[0].url}", DeletionURL: "{json:files[0].del}", ErrorMessage: "{json:error}",
+		testTransport: &http.Transport{}}
 	res, err := multi.Upload(context.Background(), p, nil)
 	if err != nil || res.URL != "https://h.example/video" || res.DeletionURL != "https://h.example/d/1" {
 		t.Fatalf("multipart: %+v %v", res, err)
