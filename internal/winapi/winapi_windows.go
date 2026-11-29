@@ -15,6 +15,7 @@ var (
 	user32   = syscall.NewLazyDLL("user32.dll")
 	shell32  = syscall.NewLazyDLL("shell32.dll")
 	winmm    = syscall.NewLazyDLL("winmm.dll")
+	shcore   = syscall.NewLazyDLL("shcore.dll")
 
 	procGetDiskFreeSpaceExW        = kernel32.NewProc("GetDiskFreeSpaceExW")
 	procK32GetProcessMemoryInfo    = kernel32.NewProc("K32GetProcessMemoryInfo")
@@ -32,6 +33,7 @@ var (
 
 	procSHFileOperationW = shell32.NewProc("SHFileOperationW")
 	procPlaySoundW       = winmm.NewProc("PlaySoundW")
+	procGetDpiForMonitor = shcore.NewProc("GetDpiForMonitor")
 )
 
 const (
@@ -168,6 +170,7 @@ type Monitor struct {
 	Primary bool    `json:"primary"`
 	Label   string  `json:"label"`
 	Handle  uintptr `json:"-"`
+	DPI     uint32  `json:"-"`
 }
 
 var (
@@ -176,7 +179,12 @@ var (
 	monProc = syscall.NewCallback(func(hmon, hdc, rect, data uintptr) uintptr {
 		mi := monitorInfo{cbSize: uint32(unsafe.Sizeof(monitorInfo{}))}
 		if r, _, _ := procGetMonitorInfoW.Call(hmon, uintptr(unsafe.Pointer(&mi))); r != 0 {
-			monAcc = append(monAcc, Monitor{Left: int(mi.rcMonitor.Left), Top: int(mi.rcMonitor.Top), Width: mi.rcMonitor.W(), Height: mi.rcMonitor.H(), Primary: mi.dwFlags&1 != 0, Handle: hmon})
+			m := Monitor{Left: int(mi.rcMonitor.Left), Top: int(mi.rcMonitor.Top), Width: mi.rcMonitor.W(), Height: mi.rcMonitor.H(), Primary: mi.dwFlags&1 != 0, Handle: hmon}
+			var dx, dy uint32
+			if r, _, _ := procGetDpiForMonitor.Call(hmon, 0, uintptr(unsafe.Pointer(&dx)), uintptr(unsafe.Pointer(&dy))); r == 0 {
+				m.DPI = dx
+			}
+			monAcc = append(monAcc, m)
 		}
 		return 1
 	})

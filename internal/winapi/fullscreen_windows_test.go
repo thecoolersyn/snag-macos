@@ -14,3 +14,15 @@ func TestFullscreenStyle(t *testing.T) {
 		t.Fatal("maximized window with a caption must not count as fullscreen")
 	}
 }
+
+func TestToastScaleUsesMonitorDPI(t *testing.T) {
+	orig := ovScale
+	ovScale = 1.25
+	defer func() { ovScale = orig }()
+	if got := toastScale(Monitor{DPI: 192}); got != 2 {
+		t.Fatalf("toastScale(192 dpi) = %v, want 2", got)
+	}
+	if got := toastScale(Monitor{}); got != 1.25 {
+		t.Fatalf("toastScale with no DPI = %v, want system scale", got)
+	}
+}

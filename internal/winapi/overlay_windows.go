@@ -207,9 +207,19 @@ func gdiText(s string, semibold bool, sizePx, w, h int) []uint8 {
 	return out
 }
 
+// toastScale uses the target monitor's DPI so a toast on a scaled display is
+// not sized using the system DPI of a different monitor.
+func toastScale(mon Monitor) float64 {
+	if mon.DPI > 0 {
+		return float64(mon.DPI) / 96
+	}
+	return ovScale
+}
+
 func layout(st toast, w, h int) (x, y int32, fromTop bool) {
-	pad := int32(px2(tPad, ovScale))
-	margin := int32(px2(20, ovScale))
+	scale := toastScale(st.mon)
+	pad := int32(px2(tPad, scale))
+	margin := int32(px2(20, scale))
 	x = int32(st.mon.Left) + margin - pad
 	y = int32(st.mon.Top) + margin - pad
 	fromTop = true
@@ -217,7 +227,7 @@ func layout(st toast, w, h int) (x, y int32, fromTop bool) {
 		x = int32(st.mon.Left+st.mon.Width) - int32(w) - margin + pad
 	}
 	if st.corner == "bottom-left" || st.corner == "bottom-right" {
-		y = int32(st.mon.Top+st.mon.Height) - int32(h) - margin + pad - int32(px2(44, ovScale))
+		y = int32(st.mon.Top+st.mon.Height) - int32(h) - margin + pad - int32(px2(44, scale))
 		fromTop = false
 	}
 	return
@@ -275,7 +285,7 @@ func overlayProc(hwnd, m, wp, lp uintptr) uintptr {
 		ovMu.Lock()
 		st := ovState
 		ovMu.Unlock()
-		ovW, ovH, ovFrame = renderToast(st.view, ovScale, gdiText)
+		ovW, ovH, ovFrame = renderToast(st.view, toastScale(st.mon), gdiText)
 		ovX, ovY, ovFromTop = layout(st, ovW, ovH)
 		procKillTimer.Call(hwnd, timerHold)
 		switch ovPhase {

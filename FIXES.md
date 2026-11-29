@@ -69,8 +69,8 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | EDGE-10 | MEDIUM | FIXED-UNVERIFIED | 1b35b55 | macOS restart budget resets after a 30s healthy session. Human: on macOS, let a capture run >30s then force four startup failures and confirm it retries instead of staying Failed. |
 | FFMPEG-02 | MEDIUM | FIXED | 570be19 | VT encoders added to Candidates; macOS bypasses availability gate for VT hevc shrink. Test: TestVideoToolboxShrinkReachable. |
 | MAC-03 | MEDIUM | FIXED-UNVERIFIED | 66eb19a | Unexpected SCK stream stop now emits error and exits for fast restart. Human: disrupt ScreenCaptureKit during capture (display sleep/wake) and confirm recovery without an 8s stall. |
-| WIN-03 | MEDIUM | SKIPPED | 033b53e | No safe change made: reacting to WASAPI default-device switches/hot-unplug requires IMMDeviceEnumerator endpoint notifications (or ID polling) against COM vtable slots that cannot be validated without a Windows host. Recommended: implement RegisterEndpointNotificationCallback and re-run capture on device arrival/removal from a Windows dev box; this macOS host cannot test it. |
-| WIN-04 | MEDIUM | PENDING | — | Toast DPI scaling uses system DPI on all monitors |
+| WIN-03 | MEDIUM | SKIPPED | d3bd87a | See ledger: needs Windows COM device notifications, untestable here. |
+| WIN-04 | MEDIUM | FIXED-UNVERIFIED | 09d8f01 | Toast scale uses per-monitor DPI from GetDpiForMonitor. Windows test compiles here; human: on a mixed-DPI Windows setup, show toasts on each monitor and confirm consistent sizing. |
 | WIN-05 | MEDIUM | PENDING | — | SetWindowDisplayAffinity failure ignored; UI claims capture exclusion unconditionally |
 | WIN-09 | MEDIUM | PENDING | — | Nested cmd.exe quoting in RunAfterExit can break relaunch/uninstall cleanup |
 | WIN-10 | MEDIUM | PENDING | — | Uninstall leaves Snag.exe.old and can leave the app installed |
