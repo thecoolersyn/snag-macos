@@ -141,3 +141,19 @@ func TestWriteFileAtomicConcurrent(t *testing.T) {
 		t.Fatalf("temporary files left behind: %q", files)
 	}
 }
+
+func TestWriteFileAtomicSyncsFileAndDir(t *testing.T) {
+	var calls []string
+	origFile, origDir := writeSync, dirSync
+	writeSync = func(*os.File) error { calls = append(calls, "file"); return nil }
+	dirSync = func(string) error { calls = append(calls, "dir"); return nil }
+	defer func() { writeSync, dirSync = origFile, origDir }()
+
+	path := filepath.Join(t.TempDir(), "library.json")
+	if err := WriteFileAtomic(path, []byte("[]")); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != 2 || calls[0] != "file" || calls[1] != "dir" {
+		t.Fatalf("sync calls = %v, want file then dir", calls)
+	}
+}

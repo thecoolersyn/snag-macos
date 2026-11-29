@@ -323,6 +323,21 @@ func (st *Store) Set(s Settings) (Settings, error) {
 // write must not replace it with stale data.
 var atomicWriteMu sync.Mutex
 
+var writeSync = func(f *os.File) error { return f.Sync() }
+
+var dirSync = func(dir string) error {
+	// Windows does not permit Sync on directory handles.
+	if runtime.GOOS == "windows" {
+		return nil
+	}
+	d, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+	return d.Sync()
+}
+
 func WriteFileAtomic(path string, data []byte) error {
 	atomicWriteMu.Lock()
 	defer atomicWriteMu.Unlock()
@@ -339,10 +354,20 @@ func WriteFileAtomic(path string, data []byte) error {
 		f.Close()
 		return err
 	}
+	if err := writeSync(f); err != nil {
+		f.Close()
+		return err
+	}
 	if err := f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	if err := os.Rename(tmp, path); err != nil {
+		return err
+	}
+	if err := dirSync(filepath.Dir(path)); err != nil {
+		return err
+	}
+	return nil
 }
 
 const DefaultTemplate = "{game} {date} {time}"

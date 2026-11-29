@@ -37,7 +37,7 @@ Progress ledger for the `reports.md` bug hunt. One finding = one commit = one pu
 | B-EDGE-13 | MEDIUM | PENDING | — | Quit/crash during a save leaves orphan staging `.ts` files and no clip |
 | B-FE-09 | MEDIUM | PENDING | — | Optimistic settings write is not rolled back when the backend rejects it |
 | B-FE-10 | MEDIUM | PENDING | — | Track mute/volume edits silently no-op when `mix` is empty while track rows are shown |
-| B-LIB-06 | MEDIUM | PENDING | — | Atomic index writes are not fsynced — a crash can leave a zero-length or truncated library.json |
+| B-LIB-06 | MEDIUM | FIXED | 18e00ff | Sync temp file before rename and parent dir after (Windows skips dir sync). Test: TestWriteFileAtomicSyncsFileAndDir. |
 | BUILD-03 | MEDIUM | PENDING | — | Both release workflows upload an asset named checksums.txt to the same GitHub release, so one platform's hashes are lost |
 | BUILD-04 | MEDIUM | PENDING | — | macOS checksums.txt stores a build-path prefix instead of the asset basename, breaking updater verification and shasum -c |
 | BUILD-05 | MEDIUM | PENDING | — | macOS release upload races release creation in the Windows release workflow |
