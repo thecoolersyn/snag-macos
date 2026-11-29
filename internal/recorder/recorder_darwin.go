@@ -92,6 +92,7 @@ type Recorder struct {
 	saving    atomic.Bool
 	micActive atomic.Int64
 	session   int
+	gen       uint64
 	last      lastSave
 	encoderID string
 	hardware  bool
@@ -204,11 +205,13 @@ func (r *Recorder) start() {
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
+	r.gen++
+	gen := r.gen
 	r.cancel = cancel
 	r.state, r.lastErr, r.warning, r.want = Starting, "", "", true
 	r.mu.Unlock()
 	r.notify()
-	go r.loop(ctx)
+	go r.loop(ctx, gen)
 }
 
 // Stop keeps the buffer so a late save still works.
@@ -222,11 +225,16 @@ func (r *Recorder) Stop() {
 func (r *Recorder) stop() {
 	r.mu.Lock()
 	r.want = false
+	r.gen++ // any in-flight loop must not write state for this generation
+	if r.state != Failed {
+		r.state = Idle
+	}
 	if r.cancel != nil {
 		r.cancel()
 		r.cancel = nil
 	}
 	r.mu.Unlock()
+	r.notify()
 }
 
 func (r *Recorder) Restart() {
@@ -267,24 +275,40 @@ func (r *Recorder) fail(msg string) {
 	r.notify()
 }
 
-func (r *Recorder) loop(ctx context.Context) {
+func (r *Recorder) loop(ctx context.Context, gen uint64) {
 	restarts := 0
 	for {
 		err := r.run(ctx)
 		if ctx.Err() != nil {
 			r.mu.Lock()
-			r.state = Idle
+			if r.gen == gen {
+				r.state = Idle
+			}
 			r.mu.Unlock()
 			r.notify()
 			return
 		}
+		r.mu.Lock()
+		stale := r.gen != gen
+		r.mu.Unlock()
+		if stale {
+			return
+		}
 		restarts++
 		if restarts > 3 {
-			r.fail(err.Error())
+			msg := "capture failed repeatedly"
+			if err != nil {
+				msg = err.Error()
+			}
+			r.fail(msg)
 			return
 		}
 		slog.Warn("capture stopped, restarting", "err", err)
 		r.mu.Lock()
+		if r.gen != gen {
+			r.mu.Unlock()
+			return
+		}
 		r.state, r.warning = Starting, "Capture stopped, restarting it"
 		r.mu.Unlock()
 		r.notify()
