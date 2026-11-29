@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"math"
 	"os"
 	"path/filepath"
@@ -78,8 +79,16 @@ func Open(dataDir string, tools func() ffmpeg.Tools, onChange func()) *Library {
 	if b, err := os.ReadFile(l.path); err == nil {
 		var list []*Clip
 		if json.Unmarshal(b, &list) == nil {
+			skipped := 0
 			for _, c := range list {
+				if c == nil || c.ID == "" {
+					skipped++
+					continue
+				}
 				l.clips[c.ID] = c
+			}
+			if skipped > 0 {
+				slog.Warn("library: skipped entries without a usable ID", "count", skipped, "path", l.path)
 			}
 		}
 	}
